@@ -366,6 +366,83 @@ run "plan_role_accepts_ecr_pull" {
   }
 }
 
+# ecr-public/pull is a common policy, so every role may take it. It needs no
+# policy_inputs: neither action has resource-level support.
+run "every_role_may_take_ecr_public_pull_plan" {
+  command = plan
+
+  variables {
+    role          = "plan"
+    policies      = ["ecr-public/pull"]
+    policy_inputs = {}
+  }
+
+  assert {
+    condition     = length(output.arns) == 1 && output.names["ecr-public/pull"] == "acme-technologies-guitar-ci-plan-ecr-public-pull"
+    error_message = "the plan role must create one ecr-public/pull policy, named <name_root>-<project>-ci-plan-ecr-public-pull"
+  }
+}
+
+run "every_role_may_take_ecr_public_pull_preview" {
+  command = plan
+
+  variables {
+    role          = "preview"
+    policies      = ["ecr-public/pull"]
+    policy_inputs = {}
+  }
+
+  assert {
+    condition     = length(output.arns) == 1 && output.names["ecr-public/pull"] == "acme-technologies-guitar-ci-preview-ecr-public-pull"
+    error_message = "the preview role must create one ecr-public/pull policy, named <name_root>-<project>-ci-preview-ecr-public-pull"
+  }
+}
+
+run "every_role_may_take_ecr_public_pull_apply" {
+  command = plan
+
+  variables {
+    role          = "apply"
+    policies      = ["ecr-public/pull"]
+    policy_inputs = {}
+  }
+
+  assert {
+    condition     = length(output.arns) == 1 && output.names["ecr-public/pull"] == "acme-technologies-guitar-ci-apply-ecr-public-pull"
+    error_message = "the apply role must create one ecr-public/pull policy, named <name_root>-<project>-ci-apply-ecr-public-pull"
+  }
+}
+
+run "every_role_may_take_ecr_public_pull_release" {
+  command = plan
+
+  variables {
+    role          = "release"
+    policies      = ["ecr-public/pull"]
+    policy_inputs = {}
+  }
+
+  assert {
+    condition     = length(output.arns) == 1 && output.names["ecr-public/pull"] == "acme-technologies-guitar-ci-release-ecr-public-pull"
+    error_message = "the release role must create one ecr-public/pull policy, named <name_root>-<project>-ci-release-ecr-public-pull"
+  }
+}
+
+run "every_role_may_take_ecr_public_pull_task" {
+  command = plan
+
+  variables {
+    role          = "task"
+    policies      = ["ecr-public/pull"]
+    policy_inputs = {}
+  }
+
+  assert {
+    condition     = length(output.arns) == 1 && output.names["ecr-public/pull"] == "acme-technologies-guitar-ci-task-ecr-public-pull"
+    error_message = "the task role must create one ecr-public/pull policy, named <name_root>-<project>-ci-task-ecr-public-pull"
+  }
+}
+
 run "apply_role_accepts_ecr_push" {
   command = plan
 

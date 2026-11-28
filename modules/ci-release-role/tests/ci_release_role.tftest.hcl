@@ -113,6 +113,19 @@ run "policies_come_from_the_catalog" {
   }
 }
 
+run "accepts_ecr_public_pull" {
+  command = plan
+
+  variables {
+    policies = ["ecr-public/pull"]
+  }
+
+  assert {
+    condition     = module.policies.names["ecr-public/pull"] == "acme-technologies-rusty-chess-ci-release-ecr-public-pull"
+    error_message = "the release role accepts the common policy ecr-public/pull, which needs no policy_inputs"
+  }
+}
+
 run "rejects_write_policies" {
   command = plan
 

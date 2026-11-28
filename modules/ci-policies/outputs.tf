@@ -10,6 +10,7 @@ locals {
     { for m in module.foundation_read : "foundation/read" => m },
     { for m in module.foundation_manage : "foundation/manage" => m },
     { for m in module.ecr_pull : "ecr/pull" => m },
+    { for m in module.ecr_public_pull : "ecr-public/pull" => m },
     { for m in module.ecr_push : "ecr/push" => m },
     { for n, m in module.ecr_pull_extra : "ecr/pull-${n}" => m },
     { for n, m in module.ecr_push_extra : "ecr/push-${n}" => m },

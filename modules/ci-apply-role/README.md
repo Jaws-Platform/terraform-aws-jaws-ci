@@ -35,8 +35,8 @@ This role accepts only read, write and common policies: `tfstate/read`,
 `container/schedule`, `compute/read`, `compute/manage`, `task/read`,
 `task/manage`, `dataset/read`, `dataset/manage`, `databricks/read`,
 `databricks/manage`, `monitoring/read`, `monitoring/node`,
-`monitoring/config`, `monitoring/functions`, `monitoring/backup`, `ecr/pull`
-and `ecr/push`. Anything else fails at plan time.
+`monitoring/config`, `monitoring/functions`, `monitoring/backup`, `ecr/pull`,
+`ecr-public/pull` and `ecr/push`. Anything else fails at plan time.
 
 `policy_inputs` is passed through as `any` and typed by `ci-policies`. A
 section or attribute it does not know is dropped silently, so a misspelt
@@ -139,7 +139,7 @@ No resources.
 | ---- | ----------- | ---- | ------- | :------: |
 | name\_root | Prefix of the role and policy names, in kebab-case. The role is named `<name_root>-<project>-ci-apply`. | `string` | n/a | yes |
 | oidc\_provider\_arn | ARN of the account's GitHub Actions OIDC provider (`token.actions.githubusercontent.com`). | `string` | n/a | yes |
-| policies | Managed policies to create and attach, by catalog name. This role accepts only read, write and common policies: `tfstate/read`, `tfstate/write`, `static-site/read`, `static-site/deploy`, `foundation/read`, `foundation/manage`, `container/read`, `container/manage`, `container/schedule`, `compute/read`, `compute/manage`, `task/read`, `task/manage`, `dataset/read`, `dataset/manage`, `databricks/read`, `databricks/manage`, `monitoring/read`, `monitoring/node`, `monitoring/config`, `monitoring/functions`, `monitoring/backup`, `ecr/pull`, `ecr/push`. | `set(string)` | n/a | yes |
+| policies | Managed policies to create and attach, by catalog name. This role accepts only read, write and common policies: `tfstate/read`, `tfstate/write`, `static-site/read`, `static-site/deploy`, `foundation/read`, `foundation/manage`, `container/read`, `container/manage`, `container/schedule`, `compute/read`, `compute/manage`, `task/read`, `task/manage`, `dataset/read`, `dataset/manage`, `databricks/read`, `databricks/manage`, `monitoring/read`, `monitoring/node`, `monitoring/config`, `monitoring/functions`, `monitoring/backup`, `ecr/pull`, `ecr-public/pull`, `ecr/push`. | `set(string)` | n/a | yes |
 | project | Project in kebab-case, for example `guitar` or `infra`. The role is named `<name_root>-<project>-ci-apply`, and static-site policies are scoped to resources tagged `Project = <project>`. | `string` | n/a | yes |
 | repository | GitHub repository whose workflows may assume the role, as `owner/repo`. | `string` | n/a | yes |
 | additional\_repositories | Other repositories whose workflows may assume the role, each trusted exactly like `repository` under its own IDs, for example the repository a platform's workflows are moving to. With both IDs, an entry is also trusted in GitHub's immutable subject form. | <pre>list(object({<br/>    repository    = string<br/>    owner_id      = optional(string)<br/>    repository_id = optional(string)<br/>  }))</pre> | `[]` | no |

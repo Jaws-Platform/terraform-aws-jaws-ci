@@ -41,7 +41,7 @@ The audience is pinned to `sts.amazonaws.com`.
 
 The role has no permissions of its own. `policies` names managed policies
 from the [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies) catalog; this role accepts only
-task and common policies: `task/launch`, `task/records`, `ecr/pull`.
+task and common policies: `task/launch`, `task/records`, `ecr/pull`, `ecr-public/pull`.
 Anything else fails at plan time. `task/launch` can launch only from the
 project's launch template, only the listed instance types, only Amazon-owned
 images, only into the project's subnets and security groups, and only with
@@ -134,7 +134,7 @@ No resources.
 | ---- | ----------- | ---- | ------- | :------: |
 | name\_root | Prefix of the role and policy names, in kebab-case. The role is named `<name_root>-<project>-ci-task`. | `string` | n/a | yes |
 | oidc\_provider\_arn | ARN of the account's GitHub Actions OIDC provider (`token.actions.githubusercontent.com`). | `string` | n/a | yes |
-| policies | Managed policies to create and attach, by catalog name. This role accepts only task and common policies: `task/launch`, `task/records`, `ecr/pull`. | `set(string)` | n/a | yes |
+| policies | Managed policies to create and attach, by catalog name. This role accepts only task and common policies: `task/launch`, `task/records`, `ecr/pull`, `ecr-public/pull`. | `set(string)` | n/a | yes |
 | project | Project in kebab-case, for example `chess-bot`. The role is named `<name_root>-<project>-ci-task`, and `task/launch` is scoped to the project's launch templates, network, task role and instances tagged `Project = <project>` and `Purpose = ci-task`. | `string` | n/a | yes |
 | repository | GitHub repository whose workflows may assume the role, as `owner/repo`. | `string` | n/a | yes |
 | max\_session\_duration | Maximum session duration in seconds. The job that runs a task holds one session for the whole of it, so the session must outlast the project's longest task (`max_hours` of the `task-runner` module) plus launch and setup. The default, 7 hours, covers the default 6-hour cap; raise it, to at most 12 hours, for longer tasks. | `number` | `25200` | no |

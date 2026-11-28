@@ -34,7 +34,7 @@ The audience is pinned to `sts.amazonaws.com`.
 
 The role has no permissions of its own. `policies` names managed policies
 from the [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies) catalog; this role accepts only
-release and common policies: `container/release`, `ecr/pull`. Anything else
+release and common policies: `container/release`, `ecr/pull`, `ecr-public/pull`. Anything else
 fails at plan time. `container/release` can push to the project's image
 repository, write `/<name_root>/<project>/bot/*` parameters and run the
 reconciler on instances tagged with the project; it can read no secret and
@@ -91,7 +91,7 @@ No resources.
 | ---- | ----------- | ---- | ------- | :------: |
 | name\_root | Prefix of the role and policy names, in kebab-case. The role is named `<name_root>-<project>-ci-release`. | `string` | n/a | yes |
 | oidc\_provider\_arn | ARN of the account's GitHub Actions OIDC provider (`token.actions.githubusercontent.com`). | `string` | n/a | yes |
-| policies | Managed policies to create and attach, by catalog name. This role accepts only release and common policies: `container/release`, `ecr/pull`. | `set(string)` | n/a | yes |
+| policies | Managed policies to create and attach, by catalog name. This role accepts only release and common policies: `container/release`, `ecr/pull`, `ecr-public/pull`. | `set(string)` | n/a | yes |
 | project | Project in kebab-case, for example `chess-bot`. The role is named `<name_root>-<project>-ci-release`, and `container/release` is scoped to the project's repository, `/<name_root>/<project>/bot/*` parameters and instances tagged `Project = <project>`. | `string` | n/a | yes |
 | repository | GitHub repository whose workflows may assume the role, as `owner/repo`. | `string` | n/a | yes |
 | owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role also trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`. | `string` | `null` | no |

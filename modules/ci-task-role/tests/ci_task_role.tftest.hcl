@@ -117,6 +117,19 @@ run "accepts_task_records" {
   }
 }
 
+run "accepts_ecr_public_pull" {
+  command = plan
+
+  variables {
+    policies = ["ecr-public/pull"]
+  }
+
+  assert {
+    condition     = module.policies.names["ecr-public/pull"] == "acme-technologies-rusty-chess-ci-task-ecr-public-pull"
+    error_message = "the task role accepts the common policy ecr-public/pull, which needs no policy_inputs"
+  }
+}
+
 run "rejects_wildcard_subject" {
   command = plan
 

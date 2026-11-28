@@ -12,6 +12,7 @@ locals {
     "foundation/read"           = "read"
     "foundation/manage"         = "write"
     "ecr/pull"                  = "common"
+    "ecr-public/pull"           = "common"
     "ecr/push"                  = "write"
     "container/read"            = "read"
     "container/manage"          = "write"
@@ -168,6 +169,13 @@ module "ecr_pull_extra" {
 
   name           = "${local.names["ecr/pull"]}-${each.key}"
   repository_arn = each.value
+}
+
+module "ecr_public_pull" {
+  source = "./ecr-public/pull"
+  count  = contains(var.policies, "ecr-public/pull") ? 1 : 0
+
+  name = local.names["ecr-public/pull"]
 }
 
 module "ecr_push" {
