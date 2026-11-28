@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.6.0...v0.7.0) (2026-11-28)
+
+
+### Features
+
+* **ci-policies:** let a ci role log in to ecr public to pull public images ([#29](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/issues/29)) ([4319a70](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/commit/4319a708e87a0bc648ae2531d27997a171fa7b80))
+
 ## [0.6.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.5.0...v0.6.0) (2026-11-23)
 
 
