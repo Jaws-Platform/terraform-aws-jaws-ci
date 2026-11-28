@@ -51,13 +51,13 @@ variable "oidc_provider_arn" {
 }
 
 variable "policies" {
-  description = "Managed policies to create and attach, by catalog name. This role accepts only release and common policies: `container/release`, `ecr/pull`."
+  description = "Managed policies to create and attach, by catalog name. This role accepts only release and common policies: `container/release`, `ecr/pull`, `ecr-public/pull`."
   type        = set(string)
 
   # Mirrors the catalog's allow-list so the error names this module.
   validation {
-    condition     = length(var.policies) > 0 && alltrue([for p in var.policies : contains(["container/release", "ecr/pull"], p)])
-    error_message = "ci-release-role accepts only release and common policies: container/release, ecr/pull."
+    condition     = length(var.policies) > 0 && alltrue([for p in var.policies : contains(["container/release", "ecr/pull", "ecr-public/pull"], p)])
+    error_message = "ci-release-role accepts only release and common policies: container/release, ecr/pull, ecr-public/pull."
   }
 }
 
