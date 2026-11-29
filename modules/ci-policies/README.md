@@ -224,7 +224,7 @@ role, the policy and what is accepted.
 | `iam:ListOpenIDConnectProviders` | `foundation/read` | No resource-level support. Looking the provider up by URL lists them first. |
 | `ecr:GetAuthorizationToken` | `ecr/pull`, `ecr/push` | No resource-level support. It only issues the Docker login token; what the token may pull or push is decided by the repository-scoped statements. |
 | `ecr-public:GetAuthorizationToken` | `ecr-public/pull` | No resource-level support. It only issues the Docker login token; ECR Public images are public, so the token grants no more than an anonymous pull, without the shared source address's limit. |
-| `sts:GetServiceBearerToken` | `ecr-public/pull` | No resource-level support. Conditioned on `sts:AWSServiceName = ecr-public.amazonaws.com`, so the token works only for ECR Public. |
+| `sts:GetServiceBearerToken` | `ecr-public/pull` | No resource-level support, and ECR Public sets no condition key for it, so it has no condition, as in AWS's managed ECR Public policies. |
 | `route53:GetChange` on `change/*` | `static-site/read`, `foundation/*`, `monitoring/read` | Change IDs are random; this is read-only status polling. |
 | `ec2:Describe*`, `logs:DescribeLogGroups`, `ssm:DescribeParameters` | `container/read`, `compute/read`, `monitoring/read` | No resource-level support. They disclose metadata only, never parameter values or log events. |
 | `backup:List*` | `monitoring/read` | Not every Backup list action is resource-scoped. Metadata only. |

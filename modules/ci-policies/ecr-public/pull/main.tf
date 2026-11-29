@@ -12,16 +12,13 @@ locals {
       },
       {
         # The login token is a service bearer token. The action has no
-        # resource-level support, so it is limited to ECR Public by condition.
+        # resource-level support, and ECR Public sets no condition key that
+        # could limit it (sts:AWSServiceName never matches), so it is granted
+        # as AWS's managed ECR Public policies grant it.
         Sid      = "GetEcrPublicServiceBearerToken"
         Effect   = "Allow"
         Action   = "sts:GetServiceBearerToken"
         Resource = "*"
-        Condition = {
-          StringEquals = {
-            "sts:AWSServiceName" = "ecr-public.amazonaws.com"
-          }
-        }
       },
     ]
   }

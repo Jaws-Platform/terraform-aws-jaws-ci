@@ -22,14 +22,9 @@ run "grants_ecr_public_login_alone" {
         Effect   = "Allow"
         Action   = "sts:GetServiceBearerToken"
         Resource = "*"
-        Condition = {
-          StringEquals = {
-            "sts:AWSServiceName" = "ecr-public.amazonaws.com"
-          }
-        }
       },
     ]
-    error_message = "ecr-public/pull must only log in to ECR Public, and the bearer token only for ecr-public.amazonaws.com"
+    error_message = "ecr-public/pull must only log in to ECR Public: the token and the bearer token, each on *, with no condition"
   }
 
   assert {
