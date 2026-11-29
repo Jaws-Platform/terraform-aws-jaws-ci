@@ -5,9 +5,10 @@ Log in to ECR Public (`ecr-public:GetAuthorizationToken` and
 job can pull public images as an authenticated caller. ECR Public limits
 anonymous pulls by source address, which GitHub's hosted runners share, so an
 anonymous pull can fail with `429 Too Many Requests`. An authenticated pull has
-its own limit. The bearer token is limited by condition to
-`ecr-public.amazonaws.com`. A role requests it when its jobs build from an
-image kept on ECR Public.
+its own limit. The bearer token is not limited by condition: ECR Public sets no
+condition key for it, so it is granted as AWS's managed ECR Public policies
+grant it. A role requests it when its jobs build from an image kept on ECR
+Public.
 Class: **common**, so every role accepts it. It takes no `policy_inputs`.
 
 Part of the [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies) catalog. Request it from a CI role module
