@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.7.0...v0.7.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ci-policies:** grant ecr public's bearer token without the condition it never meets ([#31](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/issues/31)) ([9aa99fe](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/commit/9aa99fed78bfb0c3cb9ef1a8ac002da3bd7821ad))
+
 ## [0.7.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.6.0...v0.7.0) (2026-11-28)
 
 
