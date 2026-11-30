@@ -6,6 +6,11 @@ its `record_names` and their ACM validation records, and publish content under
 `prod/` and `dev/`. Grants no reads; pair it with `static-site/read`.
 Class: **write**.
 
+Record changes are also limited to the `A`, `AAAA` and `CNAME` record types:
+a site creates alias records and CNAME certificate validation records, nothing
+else. Without that limit, a site at the zone's apex could change the apex's
+MX, SPF (`TXT`) and `_dmarc` records, which an email stack owns.
+
 These are the resources of the
 [`site-bucket`](https://registry.terraform.io/modules/Jaws-Platform/jaws-static-site/aws/latest/submodules/site-bucket),
 [`static-site`](https://registry.terraform.io/modules/Jaws-Platform/jaws-static-site/aws/latest/submodules/static-site)

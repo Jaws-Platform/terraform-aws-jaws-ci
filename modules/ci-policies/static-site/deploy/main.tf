@@ -135,6 +135,12 @@ locals {
         Action   = "route53:ChangeResourceRecordSets"
         Resource = local.zone_arn
         Condition = {
+          # A site creates A and AAAA aliases and CNAME certificate validation
+          # records, nothing else: a site at the zone's apex must not reach its
+          # MX, SPF (TXT) or _dmarc records.
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsRecordTypes" = ["A", "AAAA", "CNAME"]
+          }
           "ForAllValues:StringLike" = {
             "route53:ChangeResourceRecordSetsNormalizedRecordNames" = concat(local.normalized_record_names, local.acm_validation_record_names)
           }
