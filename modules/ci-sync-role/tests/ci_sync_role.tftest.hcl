@@ -116,6 +116,27 @@ run "rejects_a_branch_pattern" {
   expect_failures = [var.branch]
 }
 
+run "rejects_a_single_character_wildcard" {
+  command = plan
+
+  variables {
+    branch = "main?"
+  }
+
+  expect_failures = [var.branch]
+}
+
+# A full ref would build refs/heads/refs/heads/main: a role nothing can assume.
+run "rejects_a_full_ref" {
+  command = plan
+
+  variables {
+    branch = "refs/heads/main"
+  }
+
+  expect_failures = [var.branch]
+}
+
 run "policies_come_from_the_catalog" {
   command = plan
 

@@ -9,7 +9,7 @@ objects, for `jaws mirror sync`.
 - It can't change the bucket's configuration, policy or versioning.
 
 Class: **sync**. Only a sync role takes it, and a sync role trusts one branch,
-so no pull request can write a mirror.
+so no run of the `pull_request` event can write a mirror.
 
 Part of the [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies) catalog. Request it from a CI role module
 with `policies = ["mirror/sync"]` and

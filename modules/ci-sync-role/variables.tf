@@ -70,12 +70,12 @@ variable "policy_inputs" {
 }
 
 variable "branch" {
-  description = "The one branch whose workflows may assume the role. The role trusts `ref:refs/heads/<branch>` exactly: a pattern is refused, since it would let other branches assume the role."
+  description = "The one branch whose workflows may assume the role, by its name, for example `main`. The role trusts `ref:refs/heads/<branch>` exactly: a pattern is refused, since it would let other branches assume the role, and so is a full ref such as `refs/heads/main`."
   type        = string
   default     = "main"
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9._/-]+$", var.branch))
-    error_message = "branch must be one branch's name, with no `*` or `?`: a pattern would let other branches assume the role."
+    condition     = can(regex("^[A-Za-z0-9._/-]+$", var.branch)) && !startswith(var.branch, "refs/")
+    error_message = "branch must be one branch's name, such as `main`: letters, digits, `.`, `_`, `/` and `-`, with no `*` or `?` (a pattern would let other branches assume the role) and without a leading `refs/`."
   }
 }

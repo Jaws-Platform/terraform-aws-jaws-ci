@@ -42,3 +42,13 @@ run "rejects_a_bucket_that_is_not_the_mirror" {
 
   expect_failures = [var.bucket_name]
 }
+
+# `description` forces replacement of the policy; it is frozen.
+run "description_is_frozen" {
+  command = plan
+
+  assert {
+    condition     = aws_iam_policy.this.description == "CI policy mirror/read: list the project's mirror bucket"
+    error_message = "the policy description must never change: it forces replacement"
+  }
+}
