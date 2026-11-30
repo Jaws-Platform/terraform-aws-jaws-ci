@@ -34,6 +34,8 @@ locals {
     { for m in module.monitoring_functions : "monitoring/functions" => m },
     { for m in module.monitoring_backup : "monitoring/backup" => m },
     { for m in module.monitoring_off_hours_page : "monitoring/off-hours-page" => m },
+    { for m in module.mirror_read : "mirror/read" => m },
+    { for m in module.mirror_sync : "mirror/sync" => m },
   )
 }
 

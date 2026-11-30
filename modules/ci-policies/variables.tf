@@ -19,12 +19,12 @@ variable "project" {
 }
 
 variable "role" {
-  description = "The CI role the policies are for: `plan`, `preview`, `apply`, `release` or `task`. It decides which policies may be requested."
+  description = "The CI role the policies are for: `plan`, `preview`, `apply`, `release`, `task` or `sync`. It decides which policies may be requested."
   type        = string
 
   validation {
-    condition     = contains(["plan", "preview", "apply", "release", "task"], var.role)
-    error_message = "role must be one of: plan, preview, apply, release, task."
+    condition     = contains(["plan", "preview", "apply", "release", "task", "sync"], var.role)
+    error_message = "role must be one of: plan, preview, apply, release, task, sync."
   }
 }
 
@@ -34,7 +34,7 @@ variable "oidc_provider_arn" {
 }
 
 variable "policies" {
-  description = "Policies to create, from the catalog: `tfstate/read`, `tfstate/write`, `static-site/read`, `static-site/deploy`, `static-site/previews`, `foundation/read`, `foundation/manage`, `ecr/pull`, `ecr-public/pull`, `ecr/push`, `container/read`, `container/manage`, `container/release`, `container/schedule`, `compute/read`, `compute/manage`, `task/read`, `task/manage`, `task/launch`, `task/records`, `dataset/read`, `dataset/manage`, `databricks/read`, `databricks/manage`, `monitoring/read`, `monitoring/node`, `monitoring/config`, `monitoring/functions`, `monitoring/backup`, `monitoring/off-hours-page`. Each role accepts only some of them; see the README."
+  description = "Policies to create, from the catalog: `tfstate/read`, `tfstate/write`, `static-site/read`, `static-site/deploy`, `static-site/previews`, `foundation/read`, `foundation/manage`, `ecr/pull`, `ecr-public/pull`, `ecr/push`, `container/read`, `container/manage`, `container/release`, `container/schedule`, `compute/read`, `compute/manage`, `task/read`, `task/manage`, `task/launch`, `task/records`, `dataset/read`, `dataset/manage`, `databricks/read`, `databricks/manage`, `monitoring/read`, `monitoring/node`, `monitoring/config`, `monitoring/functions`, `monitoring/backup`, `monitoring/off-hours-page`, `mirror/read`, `mirror/sync`. Each role accepts only some of them; see the README."
   type        = set(string)
 
   validation {
@@ -116,13 +116,18 @@ variable "policies" {
   }
 
   validation {
+    condition     = !anytrue([for p in var.policies : startswith(p, "mirror/")]) || try(var.policy_inputs.mirror.bucket_name, null) != null
+    error_message = "mirror/* policies require policy_inputs.mirror.bucket_name."
+  }
+
+  validation {
     condition     = !contains(var.policies, "monitoring/off-hours-page") || (try(var.policy_inputs.monitoring.zone_id, null) != null && try(var.policy_inputs.monitoring.domain, null) != null)
     error_message = "monitoring/off-hours-page requires policy_inputs.monitoring.zone_id and domain (the node's hosted zone and domain, for its certificate)."
   }
 }
 
 variable "policy_inputs" {
-  description = "Values the requested policies are built from, one optional section per policy family. `tfstate` takes `bucket_arn` and exactly one of `key` or `prefix`. `static_site` takes `bucket_arn`, plus `zone_id` for `read` and `deploy` and `record_names` for `deploy`. `foundation` takes `state_bucket_arn`, `hosted_zone_arn` and optionally `managed_bucket_patterns`, `attachable_policy_arns` and `service_linked_role_services` (the AWS services whose service-linked role the stack owns, for example `[\"spot.amazonaws.com\"]`). `ecr` takes exactly one of `repository_arn` (one repository) or `repository_arns` (a non-empty list; the first repository gets `ecr/pull` and the n-th from the second on gets `ecr/pull-<n>`, likewise `ecr/push-<n>`, each its own managed policy). `container` optionally takes `attachable_policy_arns` for `container/manage`; `task` takes `instance_types` and optionally `profiles` (default `[\"cpu\"]`) for `task/launch`, and `records = { bucket, prefix }` for `task/records` (the bucket's name and the key prefix, without a leading or trailing slash, the records are written under); `dataset` takes `bucket_names` for the `dataset/*` policies; `databricks` takes `secret_parameter_arn` (the one SSM parameter holding the Databricks credential) and `events_object_arn` (`arn:aws:s3:::<audit bucket>/events/project=<project>/*`) for the `databricks/*` policies; `monitoring` optionally takes `zone_id` and `domain` together, the monitoring node's hosted zone and record, for `monitoring/read` and `monitoring/config`, and requires them for `monitoring/off-hours-page`; the `container/*` policies are otherwise built from `project` alone, and the `compute/*` and other `monitoring/*` policies entirely."
+  description = "Values the requested policies are built from, one optional section per policy family. `tfstate` takes `bucket_arn` and exactly one of `key` or `prefix`. `static_site` takes `bucket_arn`, plus `zone_id` for `read` and `deploy` and `record_names` for `deploy`. `foundation` takes `state_bucket_arn`, `hosted_zone_arn` and optionally `managed_bucket_patterns`, `attachable_policy_arns` and `service_linked_role_services` (the AWS services whose service-linked role the stack owns, for example `[\"spot.amazonaws.com\"]`). `ecr` takes exactly one of `repository_arn` (one repository) or `repository_arns` (a non-empty list; the first repository gets `ecr/pull` and the n-th from the second on gets `ecr/pull-<n>`, likewise `ecr/push-<n>`, each its own managed policy). `container` optionally takes `attachable_policy_arns` for `container/manage`; `task` takes `instance_types` and optionally `profiles` (default `[\"cpu\"]`) for `task/launch`, and `records = { bucket, prefix }` for `task/records` (the bucket's name and the key prefix, without a leading or trailing slash, the records are written under); `dataset` takes `bucket_names` for the `dataset/*` policies; `databricks` takes `secret_parameter_arn` (the one SSM parameter holding the Databricks credential) and `events_object_arn` (`arn:aws:s3:::<audit bucket>/events/project=<project>/*`) for the `databricks/*` policies; `monitoring` optionally takes `zone_id` and `domain` together, the monitoring node's hosted zone and record, for `monitoring/read` and `monitoring/config`, and requires them for `monitoring/off-hours-page`; `mirror` takes `bucket_name`, the project's mirror bucket (`<name_root>-<project>-mirror`), for the `mirror/*` policies; the `container/*` policies are otherwise built from `project` alone, and the `compute/*` and other `monitoring/*` policies entirely."
   type = object({
     tfstate = optional(object({
       bucket_arn = string
@@ -166,6 +171,9 @@ variable "policy_inputs" {
     monitoring = optional(object({
       zone_id = optional(string)
       domain  = optional(string)
+    }))
+    mirror = optional(object({
+      bucket_name = string
     }))
   })
   default = {}
