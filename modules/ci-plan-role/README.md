@@ -26,7 +26,7 @@ it needs.
 This role accepts only read and common policies: `tfstate/read`,
 `static-site/read`, `foundation/read`, `container/read`, `compute/read`,
 `task/read`, `dataset/read`, `databricks/read`, `monitoring/read`,
-`ecr/pull` and `ecr-public/pull`. Anything else fails at plan time. Any pull request branch in the
+`mirror/read`, `ecr/pull` and `ecr-public/pull`. Anything else fails at plan time. Any pull request branch in the
 repository can assume the role, so it must never be able to write.
 
 `policy_inputs` is passed through as `any` and typed by `ci-policies`. A

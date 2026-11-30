@@ -19,10 +19,16 @@ trusts one branch instead:
 - a private repository on GitHub's Free plan can have no environment, and
   this role works there: it needs no repository setting, only one workflow
   file;
-- a pull request, a tag or another branch can never produce a
-  `refs/heads/<branch>` token for the repository, so none of them can write
-  the mirror. The branch is matched exactly, with `StringEquals`: a pattern
-  is refused, so a branch named `main-2` never matches `main`;
+- a run of the `pull_request` event, a tag or another branch never carries
+  the subject `refs/heads/<branch>` for the repository, so none of them can
+  write the mirror. The branch is matched exactly, with `StringEquals`: a
+  pattern is refused, so a branch named `main-2` never matches `main`;
+- **every workflow that runs in the branch's own context carries that
+  subject**, not only a push to it: `pull_request_target`, `issue_comment`,
+  `workflow_run`, `schedule` and a `workflow_dispatch` on the branch among
+  them. The trust policy cannot tell these apart. So no workflow on the
+  branch may check out and run a pull request's code in a job that has
+  `id-token: write`;
 - the trade-off is that anyone who can push to the branch can sync. That is
   why the role's policy is as small as it is: it can't read an object back,
   delete a version or change the bucket, so a bad push can only add versions
@@ -96,7 +102,7 @@ No resources.
 | policies | Managed policies to create and attach, by catalog name. This role accepts only sync and common policies: `mirror/sync`, `ecr/pull`, `ecr-public/pull`. | `set(string)` | n/a | yes |
 | project | Project in kebab-case, for example `handbook`. The role is named `<name_root>-<project>-ci-sync`, and `mirror/sync` is scoped to the project's mirror bucket, `<name_root>-<project>-mirror`. | `string` | n/a | yes |
 | repository | GitHub repository whose workflows may assume the role, as `owner/repo`. | `string` | n/a | yes |
-| branch | The one branch whose workflows may assume the role. The role trusts `ref:refs/heads/<branch>` exactly: a pattern is refused, since it would let other branches assume the role. | `string` | `"main"` | no |
+| branch | The one branch whose workflows may assume the role, by its name, for example `main`. The role trusts `ref:refs/heads/<branch>` exactly: a pattern is refused, since it would let other branches assume the role, and so is a full ref such as `refs/heads/main`. | `string` | `"main"` | no |
 | owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role also trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`. | `string` | `null` | no |
 | policy\_inputs | Values the requested policies are built from, one optional section per policy family. `mirror/sync` needs `mirror = { bucket_name }`, the project's mirror bucket; `ecr/pull` needs `ecr = { repository_arn }` (or `ecr = { repository_arns }` for several repositories, one policy each). The `ci-policies` module checks the shape. | `any` | `{}` | no |
 | repository\_id | Numeric GitHub ID of the repository (`gh api repos/<owner>/<repo> --jq .id`). When set together with `owner_id`, the role also trusts GitHub's immutable subject form. | `string` | `null` | no |

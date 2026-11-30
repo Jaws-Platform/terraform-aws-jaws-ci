@@ -35,8 +35,8 @@ This role accepts only read, write and common policies: `tfstate/read`,
 `container/schedule`, `compute/read`, `compute/manage`, `task/read`,
 `task/manage`, `dataset/read`, `dataset/manage`, `databricks/read`,
 `databricks/manage`, `monitoring/read`, `monitoring/node`,
-`monitoring/config`, `monitoring/functions`, `monitoring/backup`, `ecr/pull`,
-`ecr-public/pull` and `ecr/push`. Anything else fails at plan time.
+`monitoring/config`, `monitoring/functions`, `monitoring/backup`,
+`mirror/read`, `ecr/pull`, `ecr-public/pull` and `ecr/push`. Anything else fails at plan time.
 
 `policy_inputs` is passed through as `any` and typed by `ci-policies`. A
 section or attribute it does not know is dropped silently, so a misspelt

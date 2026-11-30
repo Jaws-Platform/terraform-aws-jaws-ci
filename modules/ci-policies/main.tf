@@ -49,7 +49,8 @@ locals {
   #
   # sync trusts one branch of a consumer repository, its main: it may list and
   # write that project's mirror bucket (`mirror/sync`), and nothing else. No
-  # other role accepts a sync policy, so no pull request can write a mirror.
+  # other role accepts a sync policy, so no run of the pull_request event can
+  # write a mirror.
   allowed_classes = {
     plan    = ["read", "common"]
     preview = ["preview", "common"]

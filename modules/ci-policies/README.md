@@ -106,6 +106,7 @@ and tags the matching modules give their resources:
 | `dataset/*` | The configuration of [`dataset-bucket`](https://registry.terraform.io/modules/Jaws-Platform/jaws-research/aws/latest/submodules/dataset-bucket) buckets. |
 | `databricks/*` | A Databricks workspace built with the [`jaws-databricks`](https://registry.terraform.io/modules/Jaws-Platform/jaws-databricks/aws/latest) modules ([`databricks-workspace`](https://registry.terraform.io/modules/Jaws-Platform/jaws-databricks/aws/latest/submodules/databricks-workspace), [`databricks-catalog`](https://registry.terraform.io/modules/Jaws-Platform/jaws-databricks/aws/latest/submodules/databricks-catalog)) behind a [`nat-instance`](https://registry.terraform.io/modules/Jaws-Platform/jaws-network/aws/latest/submodules/nat-instance). |
 | `monitoring/*` | The monitoring stack, the root module of [`jaws-monitoring`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest) with `name = "<name_root>-<project>"`: the [`billing-normalizer`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest/submodules/billing-normalizer) and the [`monitoring-node`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest/submodules/monitoring-node), with its off-hours schedule, watchdog, snapshots and optional record. |
+| `mirror/*` | A mirror: one private, versioned bucket named `<name_root>-<project>-mirror`, such as a [`private-bucket`](https://registry.terraform.io/modules/Jaws-Platform/jaws-foundation/aws/latest/submodules/private-bucket), whose current objects a project's branch keeps equal to a folder of its repository. A pull request lists it, and only the sync role writes it. |
 
 `tfstate` takes exactly one of `key` (one stack's state object, for example
 `project=infra/env=prod/infra-prod.tfstate`) or `prefix` (every object under a
@@ -153,7 +154,8 @@ an application repository's pull requests and `main`: it may launch task instanc
 from the project's template and write the records of their runs, and nothing
 else. The sync role trusts one branch of an application repository, its
 `main`: it may list and write that project's mirror bucket, and nothing else.
-Only a sync role takes a sync policy, so no pull request can write a mirror.
+Only a sync role takes a sync policy, so no run of the `pull_request` event can write a
+mirror; [`ci-sync-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-sync-role) says what else runs as the branch.
 
 | Role | Accepts |
 |---|---|
