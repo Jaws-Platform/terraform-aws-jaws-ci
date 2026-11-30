@@ -34,6 +34,8 @@ locals {
     "monitoring/functions"      = "write"
     "monitoring/backup"         = "write"
     "monitoring/off-hours-page" = "write"
+    "mirror/read"               = "read"
+    "mirror/sync"               = "sync"
   }
 
   # plan and preview trust `pull_request`, so unreviewed code can assume them.
@@ -44,12 +46,17 @@ locals {
   # release trusts a consumer repository's release tags: it may ship an image
   # and roll it out (`container/release`), nothing that reads or changes the
   # stack.
+  #
+  # sync trusts one branch of a consumer repository, its main: it may list and
+  # write that project's mirror bucket (`mirror/sync`), and nothing else. No
+  # other role accepts a sync policy, so no pull request can write a mirror.
   allowed_classes = {
     plan    = ["read", "common"]
     preview = ["preview", "common"]
     apply   = ["read", "write", "common"]
     release = ["release", "common"]
     task    = ["task", "common"]
+    sync    = ["sync", "common"]
   }
 
   # <name_root>-<project>-ci-<role>-<family>-<name>
@@ -74,6 +81,7 @@ locals {
   dataset                   = var.policy_inputs.dataset
   databricks                = var.policy_inputs.databricks
   monitoring                = var.policy_inputs.monitoring
+  mirror                    = var.policy_inputs.mirror
 }
 
 module "tfstate_read" {
@@ -386,4 +394,24 @@ module "monitoring_off_hours_page" {
   project   = var.project
   zone_id   = local.monitoring.zone_id
   domain    = local.monitoring.domain
+}
+
+module "mirror_read" {
+  source = "./mirror/read"
+  count  = contains(var.policies, "mirror/read") ? 1 : 0
+
+  name        = local.names["mirror/read"]
+  name_root   = var.name_root
+  project     = var.project
+  bucket_name = local.mirror.bucket_name
+}
+
+module "mirror_sync" {
+  source = "./mirror/sync"
+  count  = contains(var.policies, "mirror/sync") ? 1 : 0
+
+  name        = local.names["mirror/sync"]
+  name_root   = var.name_root
+  project     = var.project
+  bucket_name = local.mirror.bucket_name
 }

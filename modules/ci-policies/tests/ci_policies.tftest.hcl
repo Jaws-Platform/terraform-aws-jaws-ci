@@ -55,6 +55,9 @@ variables {
       zone_id = "Z0123456789ABCDEFGHIJ"
       domain  = "grafana.acme-corp.example"
     }
+    mirror = {
+      bucket_name = "acme-technologies-guitar-mirror"
+    }
   }
   name_root = "acme-technologies"
 }
@@ -123,6 +126,7 @@ run "every_policy_fits_the_managed_policy_size_limit" {
       "monitoring/functions",
       "monitoring/backup",
       "monitoring/off-hours-page",
+      "mirror/read",
     ]
   }
 
@@ -133,7 +137,7 @@ run "every_policy_fits_the_managed_policy_size_limit" {
   }
 
   assert {
-    condition     = length(output.documents) == 20
+    condition     = length(output.documents) == 21
     error_message = "every requested policy must produce a document"
   }
 
@@ -1701,4 +1705,125 @@ run "rejects_an_empty_repository_list" {
   }
 
   expect_failures = [var.policies]
+}
+
+# --- mirror: a pull request lists, and only a sync role writes ---------------
+
+run "sync_role_accepts_only_sync_and_common" {
+  command = plan
+
+  variables {
+    name_root = "acme"
+    project   = "handbook"
+    role      = "sync"
+    policies  = ["mirror/sync", "ecr/pull"]
+    policy_inputs = {
+      mirror = { bucket_name = "acme-handbook-mirror" }
+      ecr    = { repository_arn = "arn:aws:ecr:us-east-1:123456789012:repository/acme-platform" }
+    }
+  }
+
+  assert {
+    condition = jsonencode(output.names) == jsonencode({
+      "ecr/pull"    = "acme-handbook-ci-sync-ecr-pull"
+      "mirror/sync" = "acme-handbook-ci-sync-mirror-sync"
+    })
+    error_message = "the sync role takes mirror/sync and the common policies, named <name_root>-<project>-ci-sync-<family>-<name>"
+  }
+
+  assert {
+    condition     = length(output.documents["mirror/sync"]) <= 6144
+    error_message = "mirror/sync must fit IAM's 6,144-character managed policy limit"
+  }
+}
+
+run "plan_role_accepts_mirror_read" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "handbook"
+    role          = "plan"
+    policies      = ["mirror/read"]
+    policy_inputs = { mirror = { bucket_name = "acme-handbook-mirror" } }
+  }
+
+  assert {
+    condition     = jsonencode(output.names) == jsonencode({ "mirror/read" = "acme-handbook-ci-plan-mirror-read" })
+    error_message = "the plan role takes mirror/read, named <name_root>-<project>-ci-plan-mirror-read"
+  }
+}
+
+run "plan_role_rejects_mirror_sync" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "handbook"
+    role          = "plan"
+    policies      = ["mirror/sync"]
+    policy_inputs = { mirror = { bucket_name = "acme-handbook-mirror" } }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "apply_role_rejects_mirror_sync" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "handbook"
+    role          = "apply"
+    policies      = ["mirror/sync"]
+    policy_inputs = { mirror = { bucket_name = "acme-handbook-mirror" } }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "sync_role_rejects_read_and_write" {
+  command = plan
+
+  variables {
+    name_root = "acme"
+    project   = "handbook"
+    role      = "sync"
+    policies  = ["mirror/read", "tfstate/write"]
+    policy_inputs = {
+      mirror  = { bucket_name = "acme-handbook-mirror" }
+      tfstate = { bucket_arn = "arn:aws:s3:::acme-tfstate", prefix = "project=handbook/" }
+    }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "rejects_mirror_without_inputs" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "handbook"
+    role          = "plan"
+    policies      = ["mirror/read"]
+    policy_inputs = {}
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "every_role_may_take_ecr_public_pull_sync" {
+  command = plan
+
+  variables {
+    role          = "sync"
+    policies      = ["ecr-public/pull"]
+    policy_inputs = {}
+  }
+
+  assert {
+    condition     = length(output.arns) == 1 && output.names["ecr-public/pull"] == "acme-technologies-guitar-ci-sync-ecr-public-pull"
+    error_message = "the sync role must create one ecr-public/pull policy, named <name_root>-<project>-ci-sync-ecr-public-pull"
+  }
 }
