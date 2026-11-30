@@ -36,6 +36,8 @@ locals {
     "monitoring/off-hours-page" = "write"
     "mirror/read"               = "read"
     "mirror/sync"               = "sync"
+    "email/read"                = "read"
+    "email/manage"              = "write"
   }
 
   # plan and preview trust `pull_request`, so unreviewed code can assume them.
@@ -83,6 +85,7 @@ locals {
   databricks                = var.policy_inputs.databricks
   monitoring                = var.policy_inputs.monitoring
   mirror                    = var.policy_inputs.mirror
+  email                     = var.policy_inputs.email
 }
 
 module "tfstate_read" {
@@ -415,4 +418,20 @@ module "mirror_sync" {
   name_root   = var.name_root
   project     = var.project
   bucket_name = local.mirror.bucket_name
+}
+
+module "email_read" {
+  source = "./email/read"
+  count  = contains(var.policies, "email/read") ? 1 : 0
+
+  name                     = local.names["email/read"]
+  credential_parameter_arn = local.email.read_parameter_arn
+}
+
+module "email_manage" {
+  source = "./email/manage"
+  count  = contains(var.policies, "email/manage") ? 1 : 0
+
+  name                     = local.names["email/manage"]
+  credential_parameter_arn = local.email.write_parameter_arn
 }
