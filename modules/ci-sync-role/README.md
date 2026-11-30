@@ -52,7 +52,7 @@ mirror bucket, and `s3:PutObject` and `s3:DeleteObject` on its objects.
 ```hcl
 module "handbook_sync" {
   source  = "Jaws-Platform/jaws-ci/aws//modules/ci-sync-role"
-  version = "0.8.0" # x-release-please-version
+  version = "0.9.0" # x-release-please-version
 
   name_root         = "acme"
   project           = "handbook"

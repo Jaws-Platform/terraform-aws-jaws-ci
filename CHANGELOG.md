@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.8.0...v0.9.0) (2026-11-30)
+
+
+### Features
+
+* **ci-policies:** add the email policies and limit a site's record types ([#35](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/issues/35)) ([54da1d4](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/commit/54da1d44c5137ad73cf35dd3c575d9a698c1d1a6))
+
 ## [0.8.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.7.1...v0.8.0) (2026-11-30)
 
 
