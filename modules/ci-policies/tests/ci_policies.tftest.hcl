@@ -58,6 +58,10 @@ variables {
     mirror = {
       bucket_name = "acme-technologies-guitar-mirror"
     }
+    email = {
+      read_parameter_arn  = "arn:aws:ssm:us-east-1:123456789012:parameter/acme-technologies/email/credentials/read"
+      write_parameter_arn = "arn:aws:ssm:us-east-1:123456789012:parameter/acme-technologies/email/credentials/write"
+    }
   }
   name_root = "acme-technologies"
 }
@@ -127,6 +131,8 @@ run "every_policy_fits_the_managed_policy_size_limit" {
       "monitoring/backup",
       "monitoring/off-hours-page",
       "mirror/read",
+      "email/read",
+      "email/manage",
     ]
   }
 
@@ -137,7 +143,7 @@ run "every_policy_fits_the_managed_policy_size_limit" {
   }
 
   assert {
-    condition     = length(output.documents) == 21
+    condition     = length(output.documents) == 23
     error_message = "every requested policy must produce a document"
   }
 
@@ -1826,4 +1832,86 @@ run "every_role_may_take_ecr_public_pull_sync" {
     condition     = length(output.arns) == 1 && output.names["ecr-public/pull"] == "acme-technologies-guitar-ci-sync-ecr-public-pull"
     error_message = "the sync role must create one ecr-public/pull policy, named <name_root>-<project>-ci-sync-ecr-public-pull"
   }
+}
+
+run "apply_role_gets_both_email_policies" {
+  command = plan
+
+  variables {
+    policies = ["email/read", "email/manage"]
+  }
+
+  assert {
+    condition = jsonencode(output.names) == jsonencode({
+      "email/manage" = "acme-technologies-guitar-ci-apply-email-manage"
+      "email/read"   = "acme-technologies-guitar-ci-apply-email-read"
+    })
+    error_message = "the apply role gets both email policies"
+  }
+
+  assert {
+    condition = (
+      one([for s in jsondecode(output.documents["email/read"]).Statement : s.Resource if s.Sid == "ReadEmailCredential"]) == "arn:aws:ssm:us-east-1:123456789012:parameter/acme-technologies/email/credentials/read" &&
+      one([for s in jsondecode(output.documents["email/manage"]).Statement : s.Resource if s.Sid == "ReadEmailCredential"]) == "arn:aws:ssm:us-east-1:123456789012:parameter/acme-technologies/email/credentials/write"
+    )
+    error_message = "email/read is built from read_parameter_arn and email/manage from write_parameter_arn"
+  }
+}
+
+run "plan_role_accepts_email_read" {
+  command = plan
+
+  variables {
+    role     = "plan"
+    policies = ["email/read"]
+  }
+
+  assert {
+    condition     = output.names["email/read"] == "acme-technologies-guitar-ci-plan-email-read"
+    error_message = "the plan role gets email/read"
+  }
+}
+
+run "plan_role_rejects_email_manage" {
+  command = plan
+
+  variables {
+    role     = "plan"
+    policies = ["email/manage"]
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "rejects_email_read_without_its_parameter" {
+  command = plan
+
+  variables {
+    policies      = ["email/read"]
+    policy_inputs = { email = { write_parameter_arn = "arn:aws:ssm:us-east-1:123456789012:parameter/acme-technologies/email/credentials/write" } }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "rejects_email_manage_without_its_parameter" {
+  command = plan
+
+  variables {
+    policies      = ["email/manage"]
+    policy_inputs = { email = { read_parameter_arn = "arn:aws:ssm:us-east-1:123456789012:parameter/acme-technologies/email/credentials/read" } }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "rejects_email_policies_without_inputs" {
+  command = plan
+
+  variables {
+    policies      = ["email/manage"]
+    policy_inputs = {}
+  }
+
+  expect_failures = [var.policies]
 }

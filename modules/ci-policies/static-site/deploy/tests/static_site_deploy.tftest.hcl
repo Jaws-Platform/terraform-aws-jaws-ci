@@ -41,6 +41,29 @@ run "records_are_limited_to_the_project" {
   }
 }
 
+run "records_are_limited_to_a_site_s_types" {
+  command = plan
+
+  assert {
+    condition = jsonencode(one([for s in jsondecode(aws_iam_policy.this.policy).Statement : s.Condition if s.Sid == "ChangeProjectRecords"])) == jsonencode({
+      "ForAllValues:StringEquals" = {
+        "route53:ChangeResourceRecordSetsRecordTypes" = ["A", "AAAA", "CNAME"]
+      }
+      "ForAllValues:StringLike" = {
+        "route53:ChangeResourceRecordSetsNormalizedRecordNames" = [
+          "guitar.acme-corp.example",
+          "dev.guitar.acme-corp.example",
+          "\\052.preview.guitar.acme-corp.example",
+          "_*.guitar.acme-corp.example",
+          "_*.dev.guitar.acme-corp.example",
+          "_*.preview.guitar.acme-corp.example",
+        ]
+      }
+    })
+    error_message = "record changes must be limited to the name condition and to A, AAAA and CNAME records"
+  }
+}
+
 run "content_writes_are_limited_to_prod_and_dev" {
   command = plan
 
