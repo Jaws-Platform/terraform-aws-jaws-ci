@@ -7,8 +7,9 @@ do not use this module directly:
 [`ci-plan-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-plan-role),
 [`ci-preview-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-preview-role),
 [`ci-apply-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-apply-role),
-[`ci-release-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-release-role)
-and [`ci-task-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-task-role)
+[`ci-release-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-release-role),
+[`ci-task-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-task-role)
+and [`ci-sync-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-sync-role)
 call it with their `policies` and `policy_inputs` and attach what it creates.
 
 Each policy a caller requests becomes one customer-managed policy built for
@@ -274,7 +275,7 @@ test. Describe what a policy grants in its README, never in the description.
 
 The role modules need no change beyond the list of accepted policies in their
 `policies` description, plus the allow-list that `ci-release-role` and
-`ci-task-role` mirror for a release or task policy. CI needs none:
+`ci-task-role` mirror for a release or task policy, and `ci-sync-role` for a sync policy. CI needs none:
 [`scripts/list-modules.sh`](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/blob/main/scripts/list-modules.sh)
 finds every directory under `modules/` that has a `versions.tf`, so the new
 leaf is checked as soon as it exists.

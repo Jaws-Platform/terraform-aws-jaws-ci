@@ -60,6 +60,7 @@ Every commit names exactly one of this repository's scopes. They are `SCOPES` in
 | `ci-policies` | The `ci-policies` module in `modules/ci-policies` |
 | `ci-preview-role` | The `ci-preview-role` module in `modules/ci-preview-role` |
 | `ci-release-role` | The `ci-release-role` module in `modules/ci-release-role` |
+| `ci-sync-role` | The `ci-sync-role` module in `modules/ci-sync-role` |
 | `ci-task-role` | The `ci-task-role` module in `modules/ci-task-role` |
 | `github-oidc-role` | The `github-oidc-role` module in `modules/github-oidc-role` |
 | `examples` | The examples in `examples/` and the root module that composes the modules |

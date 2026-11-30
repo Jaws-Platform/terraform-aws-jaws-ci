@@ -57,6 +57,7 @@ access keys and no inline policies.
 | `<name_root>-<project>-ci-preview` | `ci-preview-role` | `pull_request` | preview, common |
 | `<name_root>-<project>-ci-release` | `ci-release-role` | `ref:refs/tags/<tag_pattern>` | release, common |
 | `<name_root>-<project>-ci-task` | `ci-task-role` | `pull_request`, `ref:refs/heads/main` | task, common |
+| `<name_root>-<project>-ci-sync` | `ci-sync-role` | `ref:refs/heads/<branch>` | sync, common |
 
 A role that unreviewed code can assume cannot be given a write policy: a
 request for a policy outside a role's classes fails at plan time.
@@ -71,6 +72,7 @@ request for a policy outside a role's classes fails at plan time.
 | [`ci-preview-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-preview-role) | The role pull request workflows assume to publish a preview of a static site. It can write nothing but `previews/` in the site bucket. |
 | [`ci-release-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-release-role) | The role a release tag's workflow assumes to push a container image and roll it out. It can change no infrastructure. |
 | [`ci-task-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-task-role) | The role a workflow assumes to run one task on a dedicated, short-lived EC2 instance and terminate it. |
+| [`ci-sync-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-sync-role) | The role one branch's workflow assumes to make a mirror project's bucket match its repository. It can write the bucket's current objects and nothing else. |
 | [`github-oidc-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/github-oidc-role) | One role GitHub Actions assumes through OIDC, for any subjects, with your own inline and managed policies. The building block of the five above, and the module to use when the catalog does not fit. |
 | [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies) | The policy catalog: one managed policy per requested name, and the rules for which role may hold which. The role modules call it; it is rarely used directly. |
 
