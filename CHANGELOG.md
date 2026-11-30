@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.7.1...v0.8.0) (2026-11-30)
+
+
+### Features
+
+* **ci-policies:** add the mirror policies and the sync role ([#33](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/issues/33)) ([6212187](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/commit/6212187b7fdc283dfe03a1400061c4cd40918d01))
+
 ## [0.7.1](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.7.0...v0.7.1) (2026-11-29)
 
 
