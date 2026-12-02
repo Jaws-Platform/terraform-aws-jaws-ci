@@ -1819,6 +1819,82 @@ run "rejects_mirror_without_inputs" {
   expect_failures = [var.policies]
 }
 
+# --- private-site/deploy: only the sync role, and only with its inputs -------
+
+run "sync_role_accepts_private_site_deploy" {
+  command = plan
+
+  variables {
+    name_root = "acme"
+    project   = "internal"
+    role      = "sync"
+    policies  = ["private-site/deploy"]
+    policy_inputs = {
+      private_site = {
+        bucket_name      = "acme-internal"
+        distribution_arn = "arn:aws:cloudfront::123456789012:distribution/E1234567890ABC"
+      }
+    }
+  }
+
+  assert {
+    condition     = jsonencode(output.names) == jsonencode({ "private-site/deploy" = "acme-internal-ci-sync-private-site-deploy" })
+    error_message = "the sync role takes private-site/deploy"
+  }
+}
+
+run "plan_role_rejects_private_site_deploy" {
+  command = plan
+
+  variables {
+    name_root = "acme"
+    project   = "internal"
+    role      = "plan"
+    policies  = ["private-site/deploy"]
+    policy_inputs = {
+      private_site = {
+        bucket_name      = "acme-internal"
+        distribution_arn = "arn:aws:cloudfront::123456789012:distribution/E1234567890ABC"
+      }
+    }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "apply_role_rejects_private_site_deploy" {
+  command = plan
+
+  variables {
+    name_root = "acme"
+    project   = "internal"
+    role      = "apply"
+    policies  = ["private-site/deploy"]
+    policy_inputs = {
+      private_site = {
+        bucket_name      = "acme-internal"
+        distribution_arn = "arn:aws:cloudfront::123456789012:distribution/E1234567890ABC"
+      }
+    }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "rejects_private_site_deploy_without_a_distribution" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "internal"
+    role          = "sync"
+    policies      = ["private-site/deploy"]
+    policy_inputs = { private_site = { bucket_name = "acme-internal" } }
+  }
+
+  expect_failures = [var.policies]
+}
+
 run "every_role_may_take_ecr_public_pull_sync" {
   command = plan
 

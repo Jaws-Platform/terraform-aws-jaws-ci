@@ -1,0 +1,42 @@
+<!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+| ---- | ------- |
+| terraform | >= 1.11 |
+| aws | ~> 6.0 |
+
+## Providers
+
+| Name | Version |
+| ---- | ------- |
+| aws | ~> 6.0 |
+
+## Modules
+
+No modules.
+
+## Resources
+
+| Name | Type |
+| ---- | ---- |
+| [aws_iam_policy.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| bucket\_name | The project's private site bucket, named `<name_root>-<project>`. | `string` | n/a | yes |
+| distribution\_arn | ARN of the project's CloudFront distribution, `arn:aws:cloudfront::<account>:distribution/<id>`. | `string` | n/a | yes |
+| name | Name of the managed policy, for example `acme-handbook-ci-sync-private-site-deploy`. | `string` | n/a | yes |
+| name\_root | Prefix of resource names, in kebab-case. The site bucket must be named `<name_root>-<project>`. | `string` | n/a | yes |
+| project | Project name in kebab-case. | `string` | n/a | yes |
+
+## Outputs
+
+| Name | Description |
+| ---- | ----------- |
+| arn | ARN of the managed policy. |
+| name | Name of the managed policy. |
+| policy | The policy document as a JSON string. |
+<!-- END_TF_DOCS -->

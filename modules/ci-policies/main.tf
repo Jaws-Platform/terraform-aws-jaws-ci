@@ -36,6 +36,7 @@ locals {
     "monitoring/off-hours-page" = "write"
     "mirror/read"               = "read"
     "mirror/sync"               = "sync"
+    "private-site/deploy"       = "sync"
     "email/read"                = "read"
     "email/manage"              = "write"
   }
@@ -50,7 +51,8 @@ locals {
   # stack.
   #
   # sync trusts one branch of a consumer repository, its main: it may list and
-  # write that project's mirror bucket (`mirror/sync`), and nothing else. No
+  # write that project's mirror bucket (`mirror/sync`) or deploy that project's
+  # private site under `prod/` (`private-site/deploy`), and nothing else. No
   # other role accepts a sync policy, so no run of the pull_request event can
   # write a mirror.
   allowed_classes = {
@@ -85,6 +87,7 @@ locals {
   databricks                = var.policy_inputs.databricks
   monitoring                = var.policy_inputs.monitoring
   mirror                    = var.policy_inputs.mirror
+  private_site              = var.policy_inputs.private_site
   email                     = var.policy_inputs.email
 }
 
@@ -418,6 +421,17 @@ module "mirror_sync" {
   name_root   = var.name_root
   project     = var.project
   bucket_name = local.mirror.bucket_name
+}
+
+module "private_site_deploy" {
+  source = "./private-site/deploy"
+  count  = contains(var.policies, "private-site/deploy") ? 1 : 0
+
+  name             = local.names["private-site/deploy"]
+  name_root        = var.name_root
+  project          = var.project
+  bucket_name      = local.private_site.bucket_name
+  distribution_arn = local.private_site.distribution_arn
 }
 
 module "email_read" {
