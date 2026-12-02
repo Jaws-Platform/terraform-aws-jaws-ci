@@ -41,24 +41,87 @@ run "read_only" {
   }
 }
 
-run "statements_and_resources" {
+# The whole document: every statement's Sid, actions, resources and condition,
+# in order. A read added to an unscoped statement (an AdminGetUser on `*`
+# would read the users of every pool) fails here.
+run "statements" {
   command = plan
 
   assert {
-    condition = {
-      for s in jsondecode(aws_iam_policy.this.policy).Statement : s.Sid => s.Resource
-      } == {
-      ReadTaggedDistributions     = ["arn:aws:cloudfront::123456789012:distribution/*"]
-      ReadCloudFrontConfiguration = ["*"]
-      ReadTaggedCertificates      = ["arn:aws:acm:us-east-1:123456789012:certificate/*"]
-      ReadSignInFunctions = [
-        "arn:aws:lambda:us-east-1:123456789012:function:acme-*-sign-in",
-        "arn:aws:lambda:us-east-1:123456789012:function:acme-*-sign-in:*",
-      ]
-      ReadTaggedUserPools = ["arn:aws:cognito-idp:us-east-1:123456789012:userpool/*"]
-      ReadUserPoolDomains = ["*"]
-    }
-    error_message = "the reads reach the same resources as private-site/manage"
+    condition = jsondecode(aws_iam_policy.this.policy).Statement == [
+      {
+        Sid    = "ReadTaggedDistributions"
+        Effect = "Allow"
+        Action = [
+          "cloudfront:GetDistribution",
+          "cloudfront:GetDistributionConfig",
+          "cloudfront:ListTagsForResource",
+        ]
+        Resource  = ["arn:aws:cloudfront::123456789012:distribution/*"]
+        Condition = { StringEquals = { "aws:ResourceTag/ManagedBy" = "JAWS" } }
+      },
+      {
+        Sid    = "ReadCloudFrontConfiguration"
+        Effect = "Allow"
+        Action = [
+          "cloudfront:GetOriginAccessControl",
+          "cloudfront:GetResponseHeadersPolicy",
+          "cloudfront:GetOriginRequestPolicy",
+          "cloudfront:GetCachePolicy",
+        ]
+        Resource = ["*"]
+      },
+      {
+        Sid    = "ReadTaggedCertificates"
+        Effect = "Allow"
+        Action = [
+          "acm:DescribeCertificate",
+          "acm:ListTagsForCertificate",
+        ]
+        Resource  = ["arn:aws:acm:us-east-1:123456789012:certificate/*"]
+        Condition = { StringEquals = { "aws:ResourceTag/ManagedBy" = "JAWS" } }
+      },
+      {
+        Sid    = "ReadSignInFunctions"
+        Effect = "Allow"
+        Action = [
+          "lambda:GetFunction",
+          "lambda:GetFunctionConfiguration",
+          "lambda:GetFunctionCodeSigningConfig",
+          "lambda:ListVersionsByFunction",
+          "lambda:ListTags",
+        ]
+        Resource = [
+          "arn:aws:lambda:us-east-1:123456789012:function:acme-*-sign-in",
+          "arn:aws:lambda:us-east-1:123456789012:function:acme-*-sign-in:*",
+        ]
+      },
+      {
+        Sid    = "ReadTaggedUserPools"
+        Effect = "Allow"
+        Action = [
+          "cognito-idp:DescribeUserPool",
+          "cognito-idp:GetUserPoolMfaConfig",
+          "cognito-idp:ListTagsForResource",
+          "cognito-idp:DescribeUserPoolClient",
+          "cognito-idp:ListUserPoolClients",
+          "cognito-idp:DescribeManagedLoginBranding",
+          "cognito-idp:DescribeManagedLoginBrandingByClient",
+          "cognito-idp:GetGroup",
+          "cognito-idp:AdminGetUser",
+          "cognito-idp:AdminListGroupsForUser",
+        ]
+        Resource  = ["arn:aws:cognito-idp:us-east-1:123456789012:userpool/*"]
+        Condition = { StringEquals = { "aws:ResourceTag/ManagedBy" = "JAWS" } }
+      },
+      {
+        Sid      = "ReadUserPoolDomains"
+        Effect   = "Allow"
+        Action   = ["cognito-idp:DescribeUserPoolDomain"]
+        Resource = ["*"]
+      },
+    ]
+    error_message = "private-site/read is exactly these six statements, each with its actions, resources and condition"
   }
 }
 

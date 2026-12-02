@@ -22,8 +22,13 @@ How it is scoped:
 
 - **Tag.** Distributions, certificates and user pools are created only with
   `ManagedBy = <managed_by>` in the request. They are changed, retagged or
-  deleted only while they carry that tag. Certificates are requested with DNS
-  validation only. When a resource is created with tags, IAM puts those tags in
+  deleted only while they carry that tag, except `cloudfront:UpdateDistribution`,
+  which Cognito's custom domain needs on `*` (see the table below).
+  Certificates are requested with DNS validation only.
+- **The tag is the platform's, not the private sites'.** The platform stamps
+  `ManagedBy` on everything it builds, so the tag-scoped statements also reach
+  its other distributions and certificates: static sites, previews and the
+  monitoring node's off-hours page. When a resource is created with tags, IAM puts those tags in
   `aws:ResourceTag`, so the create's own tagging check (`cloudfront:TagResource`,
   `acm:AddTagsToCertificate`, `cognito-idp:TagResource`) passes through the
   tag-scoped statements.
@@ -92,7 +97,7 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| managed\_by | Value of the `ManagedBy` tag on every resource the platform builds, for example `JAWS`. Distributions, certificates and user pools are created only with it and changed only while they carry it. | `string` | n/a | yes |
+| managed\_by | Value of the `ManagedBy` tag on every resource the platform builds, for example `JAWS`. Distributions, certificates and user pools are created only with it and changed only while they carry it, except `cloudfront:UpdateDistribution`, which Cognito's custom domain needs on every distribution. Every resource the platform builds carries it, so the policy reaches the platform's other distributions and certificates too, not only private sites'. | `string` | n/a | yes |
 | name | Name of the managed policy, for example `acme-infra-ci-apply-private-site-manage`. | `string` | n/a | yes |
 | name\_root | Prefix of resource names, in kebab-case. The sign-in functions and their execution roles must be named `<name_root>-*-sign-in`. | `string` | n/a | yes |
 

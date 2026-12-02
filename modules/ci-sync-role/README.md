@@ -37,6 +37,9 @@ trusts one branch instead:
   `private-site/deploy` a bad push can also overwrite or delete the live site
   under `prod/` and invalidate its cache. It still can't read an object,
   delete a version, or change the distribution, the function or any policy.
+  It can list the account's distributions, their IDs, aliases and origins but
+  no content, which is how the deploy command finds its own by the site's
+  domain.
 
 With `owner_id` and `repository_id` set (from `gh api users/<owner> --jq .id`
 and `gh api repos/<owner>/<repo> --jq .id`), the role trusts GitHub's
@@ -56,8 +59,10 @@ sync and common policies: `mirror/sync`, `private-site/deploy`, `ecr/pull`, `ecr
 fails at plan time. `mirror/sync` grants `s3:ListBucket` on the project's
 mirror bucket, and `s3:PutObject` and `s3:DeleteObject` on its objects.
 `private-site/deploy` grants `s3:ListBucket` (under `prod/`) on the site bucket,
-`s3:PutObject` and `s3:DeleteObject` on its `prod/` objects, and
-`cloudfront:CreateInvalidation` on the project's distribution.
+`s3:PutObject` and `s3:DeleteObject` on its `prod/` objects,
+`cloudfront:ListDistributions` on `*` (it has no resource type; the deploy
+command finds its distribution by alias with it), and
+`cloudfront:CreateInvalidation` on the project's distribution only.
 
 ## Usage
 

@@ -19,7 +19,7 @@ variable "name_root" {
 }
 
 variable "managed_by" {
-  description = "Value of the `ManagedBy` tag on every resource the platform builds, for example `JAWS`. Distributions, certificates and user pools are created only with it and changed only while they carry it."
+  description = "Value of the `ManagedBy` tag on every resource the platform builds, for example `JAWS`. Distributions, certificates and user pools are created only with it and changed only while they carry it, except `cloudfront:UpdateDistribution`, which Cognito's custom domain needs on every distribution. Every resource the platform builds carries it, so the policy reaches the platform's other distributions and certificates too, not only private sites'."
   type        = string
 
   validation {

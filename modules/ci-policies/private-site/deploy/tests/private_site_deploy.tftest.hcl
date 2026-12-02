@@ -29,13 +29,19 @@ run "statements" {
         Resource = ["arn:aws:s3:::acme-internal/prod/*"]
       },
       {
+        Sid      = "FindSiteDistribution"
+        Effect   = "Allow"
+        Action   = ["cloudfront:ListDistributions"]
+        Resource = ["*"]
+      },
+      {
         Sid      = "InvalidateSite"
         Effect   = "Allow"
         Action   = ["cloudfront:CreateInvalidation"]
         Resource = ["arn:aws:cloudfront::123456789012:distribution/E1234567890ABC"]
       },
     ]
-    error_message = "the policy is exactly list under prod/, write under prod/, and invalidate the one distribution"
+    error_message = "the policy is exactly list under prod/, write under prod/, list the distributions to find the site's, and invalidate the one distribution"
   }
 }
 
@@ -54,6 +60,17 @@ run "rejects_a_wildcard_distribution" {
 
   variables {
     distribution_arn = "arn:aws:cloudfront::123456789012:distribution/*"
+  }
+
+  expect_failures = [var.distribution_arn]
+}
+
+# A partial wildcard would reach every distribution whose ID starts the same.
+run "rejects_a_partial_wildcard_distribution" {
+  command = plan
+
+  variables {
+    distribution_arn = "arn:aws:cloudfront::123456789012:distribution/E12*"
   }
 
   expect_failures = [var.distribution_arn]

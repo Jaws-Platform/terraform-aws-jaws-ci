@@ -21,6 +21,7 @@ locals {
         Effect = "Allow"
         Action = [
           "cloudfront:GetDistribution",
+          "cloudfront:GetDistributionConfig",
           "cloudfront:ListTagsForResource",
         ]
         Resource  = ["arn:aws:cloudfront::${local.account_id}:distribution/*"]

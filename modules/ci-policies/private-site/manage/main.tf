@@ -4,7 +4,12 @@ locals {
   account_id = data.aws_caller_identity.current.account_id
 
   # The platform stamps ManagedBy = managed_by on everything it builds, through
-  # its provider default_tags. Creates must carry it; changes need it already.
+  # its provider default_tags. Creates must carry it; changes need it already,
+  # except cloudfront:UpdateDistribution, which Cognito's custom domain needs
+  # on `*` (ManageUserPoolDomains). Because the tag is on everything the
+  # platform builds, these statements also reach its other distributions and
+  # certificates (static sites, previews, the off-hours page), not only the
+  # private sites'.
   request_tag = {
     StringEquals = {
       "aws:RequestTag/ManagedBy" = var.managed_by

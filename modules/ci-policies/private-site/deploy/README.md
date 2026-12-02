@@ -6,6 +6,12 @@ CloudFront distribution, for the project's deploy workflow.
 - It reads no object back.
 - It can't delete a version.
 - It can't change the distribution, the function or any policy.
+- It can list the account's distributions (`cloudfront:ListDistributions`,
+  which has no resource type, so it is on `*`). That shows each distribution's
+  metadata, its ID, aliases and origins, and no content. The deploy command
+  can't read the foundation's outputs, so it finds its distribution by alias,
+  the site's domain. The invalidation stays pinned to that one distribution's
+  ARN, so a wrong lookup can't land it anywhere else.
 
 Class: **sync**. Only `ci-sync-role` takes it, and that role trusts one branch,
 so no run of the `pull_request` event can deploy the site.

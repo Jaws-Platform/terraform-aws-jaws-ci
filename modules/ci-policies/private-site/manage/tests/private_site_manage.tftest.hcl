@@ -14,47 +14,158 @@ variables {
   managed_by = "JAWS"
 }
 
-# The ten statements, in order, and what each reaches. CreateTaggedDistributions
-# is on `*`: CreateDistribution has no resource type, and CloudFront's guide
-# says to name `*`, not `distribution/*`, for it.
-run "sids_and_resources" {
+# The whole document: every statement's Sid, actions, resources and condition,
+# in order. Any added action, widened resource or dropped condition fails
+# here. CreateTaggedDistributions is on `*`: CreateDistribution has no
+# resource type, and CloudFront's guide says to name `*`, not
+# `distribution/*`, for it.
+run "statements" {
   command = plan
 
   assert {
-    condition = [for s in jsondecode(aws_iam_policy.this.policy).Statement : s.Sid] == [
-      "CreateTaggedDistributions",
-      "ManageTaggedDistributions",
-      "ManageCloudFrontConfiguration",
-      "RequestTaggedCertificates",
-      "ManageTaggedCertificates",
-      "ManageSignInFunctions",
-      "PassSignInRoles",
-      "CreateTaggedUserPools",
-      "ManageTaggedUserPools",
-      "ManageUserPoolDomains",
+    condition = jsondecode(aws_iam_policy.this.policy).Statement == [
+      {
+        Sid       = "CreateTaggedDistributions"
+        Effect    = "Allow"
+        Action    = ["cloudfront:CreateDistribution"]
+        Resource  = ["*"]
+        Condition = { StringEquals = { "aws:RequestTag/ManagedBy" = "JAWS" } }
+      },
+      {
+        Sid    = "ManageTaggedDistributions"
+        Effect = "Allow"
+        Action = [
+          "cloudfront:UpdateDistribution",
+          "cloudfront:DeleteDistribution",
+          "cloudfront:TagResource",
+          "cloudfront:UntagResource",
+        ]
+        Resource  = ["arn:aws:cloudfront::123456789012:distribution/*"]
+        Condition = { StringEquals = { "aws:ResourceTag/ManagedBy" = "JAWS" } }
+      },
+      {
+        Sid    = "ManageCloudFrontConfiguration"
+        Effect = "Allow"
+        Action = [
+          "cloudfront:CreateOriginAccessControl",
+          "cloudfront:UpdateOriginAccessControl",
+          "cloudfront:DeleteOriginAccessControl",
+          "cloudfront:CreateResponseHeadersPolicy",
+          "cloudfront:UpdateResponseHeadersPolicy",
+          "cloudfront:DeleteResponseHeadersPolicy",
+          "cloudfront:CreateOriginRequestPolicy",
+          "cloudfront:UpdateOriginRequestPolicy",
+          "cloudfront:DeleteOriginRequestPolicy",
+        ]
+        Resource = ["*"]
+      },
+      {
+        Sid      = "RequestTaggedCertificates"
+        Effect   = "Allow"
+        Action   = ["acm:RequestCertificate"]
+        Resource = ["*"]
+        Condition = {
+          StringEquals = {
+            "aws:RequestTag/ManagedBy" = "JAWS"
+            "acm:ValidationMethod"     = "DNS"
+          }
+        }
+      },
+      {
+        Sid    = "ManageTaggedCertificates"
+        Effect = "Allow"
+        Action = [
+          "acm:DeleteCertificate",
+          "acm:AddTagsToCertificate",
+          "acm:RemoveTagsFromCertificate",
+        ]
+        Resource  = ["arn:aws:acm:us-east-1:123456789012:certificate/*"]
+        Condition = { StringEquals = { "aws:ResourceTag/ManagedBy" = "JAWS" } }
+      },
+      {
+        Sid    = "ManageSignInFunctions"
+        Effect = "Allow"
+        Action = [
+          "lambda:CreateFunction",
+          "lambda:UpdateFunctionCode",
+          "lambda:UpdateFunctionConfiguration",
+          "lambda:PublishVersion",
+          "lambda:DeleteFunction",
+          "lambda:TagResource",
+          "lambda:UntagResource",
+          "lambda:EnableReplication*",
+          "lambda:DisableReplication*",
+        ]
+        Resource = [
+          "arn:aws:lambda:us-east-1:123456789012:function:acme-*-sign-in",
+          "arn:aws:lambda:us-east-1:123456789012:function:acme-*-sign-in:*",
+        ]
+      },
+      {
+        Sid       = "PassSignInRoles"
+        Effect    = "Allow"
+        Action    = ["iam:PassRole"]
+        Resource  = ["arn:aws:iam::123456789012:role/acme-*-sign-in"]
+        Condition = { StringEquals = { "iam:PassedToService" = "lambda.amazonaws.com" } }
+      },
+      {
+        Sid       = "CreateTaggedUserPools"
+        Effect    = "Allow"
+        Action    = ["cognito-idp:CreateUserPool"]
+        Resource  = ["*"]
+        Condition = { StringEquals = { "aws:RequestTag/ManagedBy" = "JAWS" } }
+      },
+      {
+        Sid    = "ManageTaggedUserPools"
+        Effect = "Allow"
+        Action = [
+          "cognito-idp:UpdateUserPool",
+          "cognito-idp:SetUserPoolMfaConfig",
+          "cognito-idp:TagResource",
+          "cognito-idp:UntagResource",
+          "cognito-idp:CreateUserPoolDomain",
+          "cognito-idp:UpdateUserPoolDomain",
+          "cognito-idp:DeleteUserPoolDomain",
+          "cognito-idp:CreateUserPoolClient",
+          "cognito-idp:UpdateUserPoolClient",
+          "cognito-idp:DeleteUserPoolClient",
+          "cognito-idp:CreateManagedLoginBranding",
+          "cognito-idp:UpdateManagedLoginBranding",
+          "cognito-idp:DeleteManagedLoginBranding",
+          "cognito-idp:AdminCreateUser",
+          "cognito-idp:AdminUpdateUserAttributes",
+          "cognito-idp:AdminDeleteUserAttributes",
+          "cognito-idp:AdminDeleteUser",
+          "cognito-idp:CreateGroup",
+          "cognito-idp:UpdateGroup",
+          "cognito-idp:DeleteGroup",
+          "cognito-idp:AdminAddUserToGroup",
+          "cognito-idp:AdminRemoveUserFromGroup",
+        ]
+        Resource  = ["arn:aws:cognito-idp:us-east-1:123456789012:userpool/*"]
+        Condition = { StringEquals = { "aws:ResourceTag/ManagedBy" = "JAWS" } }
+      },
+      {
+        Sid      = "ManageUserPoolDomains"
+        Effect   = "Allow"
+        Action   = ["cloudfront:UpdateDistribution"]
+        Resource = ["*"]
+      },
     ]
-    error_message = "private-site/manage has exactly the ten statements of the scoping table, in order"
+    error_message = "private-site/manage is exactly the ten statements of the scoping table, each with its actions, resources and condition"
   }
+}
+
+# Lambda@Edge's replication actions carry an asterisk by AWS's own naming.
+# They are the only actions with one.
+run "only_the_replication_actions_have_an_asterisk" {
+  command = plan
 
   assert {
-    condition = {
-      for s in jsondecode(aws_iam_policy.this.policy).Statement : s.Sid => s.Resource
-      } == {
-      CreateTaggedDistributions     = ["*"]
-      ManageTaggedDistributions     = ["arn:aws:cloudfront::123456789012:distribution/*"]
-      ManageCloudFrontConfiguration = ["*"]
-      RequestTaggedCertificates     = ["*"]
-      ManageTaggedCertificates      = ["arn:aws:acm:us-east-1:123456789012:certificate/*"]
-      ManageSignInFunctions = [
-        "arn:aws:lambda:us-east-1:123456789012:function:acme-*-sign-in",
-        "arn:aws:lambda:us-east-1:123456789012:function:acme-*-sign-in:*",
-      ]
-      PassSignInRoles       = ["arn:aws:iam::123456789012:role/acme-*-sign-in"]
-      CreateTaggedUserPools = ["*"]
-      ManageTaggedUserPools = ["arn:aws:cognito-idp:us-east-1:123456789012:userpool/*"]
-      ManageUserPoolDomains = ["*"]
-    }
-    error_message = "each statement reaches only the resources of the scoping table"
+    condition = sort([
+      for a in flatten([for s in jsondecode(aws_iam_policy.this.policy).Statement : s.Action]) : a if strcontains(a, "*")
+    ]) == tolist(["lambda:DisableReplication*", "lambda:EnableReplication*"])
+    error_message = "the only actions with `*` are lambda:EnableReplication* and lambda:DisableReplication*"
   }
 }
 

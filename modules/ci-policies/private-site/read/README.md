@@ -21,9 +21,13 @@ a user and a group membership are read.
 - It writes nothing.
 - It can't read a bucket or an object.
 - It can't read a distribution, certificate or user pool that doesn't carry the
-  tag.
+  tag. The platform stamps that tag on everything it builds, so this includes
+  its other distributions and certificates (static sites, previews, the
+  off-hours page), not only the private sites'.
 - It does read the platform's users, their email addresses included. The hub's
   configuration already names them.
+- `DescribeUserPoolClient` returns a confidential client's secret, so keep the
+  pool's app clients public, without a secret, as the sign-in function's is.
 - It reads a sign-in function's configuration, and `lambda:GetFunction`
   returns a link to download its package. That package holds the function's
   configuration, which has no secret in it.
