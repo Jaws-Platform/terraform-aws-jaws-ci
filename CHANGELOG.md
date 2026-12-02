@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.11.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.10.0...v0.11.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **github-oidc-role:** trust only the immutable subject when both github ids are set ([#42](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/issues/42))
+
+### Features
+
+* **github-oidc-role:** trust only the immutable subject when both github ids are set ([#42](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/issues/42)) ([9a187f3](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/commit/9a187f31c5200bbe4f28b8c8ca352ee2f1ef15ff))
+
 ## [0.10.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.9.0...v0.10.0) (2026-12-02)
 
 
