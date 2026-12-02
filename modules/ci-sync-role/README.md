@@ -69,7 +69,7 @@ command finds its distribution by alias with it), and
 ```hcl
 module "handbook_sync" {
   source  = "Jaws-Platform/jaws-ci/aws//modules/ci-sync-role"
-  version = "0.13.0" # x-release-please-version
+  version = "0.14.0" # x-release-please-version
 
   name_root         = "acme"
   project           = "handbook"
