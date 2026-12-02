@@ -198,3 +198,38 @@ run "github_ids_and_a_repository_alias_are_passed_through" {
     error_message = "the IDs and aliases must not change the policies"
   }
 }
+
+run "trust_name_subject_is_passed_to_both_roles" {
+  command = plan
+
+  variables {
+    owner_id           = "12345678"
+    repository_id      = "123456789"
+    trust_name_subject = true
+  }
+
+  assert {
+    condition = (
+      contains(jsondecode(module.plan.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"], "repo:acme/guitar:pull_request") &&
+      contains(jsondecode(module.apply.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"], "repo:acme/guitar:environment:prod")
+    )
+    error_message = "trust_name_subject must reach both roles"
+  }
+}
+
+run "with_ids_both_roles_trust_the_immutable_form_only" {
+  command = plan
+
+  variables {
+    owner_id      = "12345678"
+    repository_id = "123456789"
+  }
+
+  assert {
+    condition = (
+      jsondecode(module.plan.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == ["repo:acme@12345678/guitar@123456789:pull_request"] &&
+      jsondecode(module.apply.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == ["repo:acme@12345678/guitar@123456789:environment:prod"]
+    )
+    error_message = "with both IDs neither role may trust the name form"
+  }
+}

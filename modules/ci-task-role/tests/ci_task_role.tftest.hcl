@@ -63,12 +63,10 @@ run "trusts_pull_requests_and_main_only" {
 
   assert {
     condition = jsonencode(jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == jsonencode([
-      "repo:example-org/rusty-chess-v2:pull_request",
-      "repo:example-org/rusty-chess-v2:ref:refs/heads/main",
       "repo:example-org@35950238/rusty-chess-v2@100:pull_request",
       "repo:example-org@35950238/rusty-chess-v2@100:ref:refs/heads/main",
     ])
-    error_message = "exactly the repository's pull requests and main, classic and immutable"
+    error_message = "exactly the repository's pull requests and main, in the immutable form"
   }
 
   assert {
@@ -213,4 +211,22 @@ run "rejects_a_session_longer_than_iam_allows" {
   }
 
   expect_failures = [var.max_session_duration]
+}
+
+run "trust_name_subject_keeps_the_name_form" {
+  command = plan
+
+  variables {
+    trust_name_subject = true
+  }
+
+  assert {
+    condition = jsonencode(jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == jsonencode([
+      "repo:example-org/rusty-chess-v2:pull_request",
+      "repo:example-org/rusty-chess-v2:ref:refs/heads/main",
+      "repo:example-org@35950238/rusty-chess-v2@100:pull_request",
+      "repo:example-org@35950238/rusty-chess-v2@100:ref:refs/heads/main",
+    ])
+    error_message = "trust_name_subject must keep the name form beside the immutable one"
+  }
 }

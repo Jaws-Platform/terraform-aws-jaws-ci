@@ -90,3 +90,21 @@ run "requests_the_preview_allow_list" {
     error_message = "the role must create its policies with role = preview"
   }
 }
+
+run "trust_name_subject_keeps_the_name_form" {
+  command = plan
+
+  variables {
+    owner_id           = "35950238"
+    repository_id      = "123456789"
+    trust_name_subject = true
+  }
+
+  assert {
+    condition = jsonencode(jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == jsonencode([
+      "repo:example-org/guitar:pull_request",
+      "repo:example-org@35950238/guitar@123456789:pull_request",
+    ])
+    error_message = "trust_name_subject must keep the name form beside the immutable one"
+  }
+}

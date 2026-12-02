@@ -8,8 +8,13 @@ named `<name_root>-<project>-ci-plan`. Built from
 [`github-oidc-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/github-oidc-role) and [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies).
 
 With `owner_id` and `repository_id` set (from `gh api users/<owner> --jq .id`
-and `gh api repos/<owner>/<repo> --jq .id`), the role also trusts GitHub's
-immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`.
+and `gh api repos/<owner>/<repo> --jq .id`), the role trusts GitHub's
+immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`
+only, never the name form `repo:<owner>/<name>:...`: a name can pass to another
+repository, an ID never does. For a repository that still issues the name form
+(one created before 2026-07-15 that has not opted in), `trust_name_subject = true`
+keeps it beside the immutable one until the repository opts in. Without the IDs
+the role trusts the name form.
 `additional_repositories` trusts other repositories the same way, each under its own IDs, and the `assume_role_policy` output is the trust policy, for tests.
 The audience is pinned to `sts.amazonaws.com`.
 
@@ -122,12 +127,13 @@ No resources.
 | policies | Managed policies to create and attach, by catalog name. This role accepts only read and common policies: `tfstate/read`, `static-site/read`, `foundation/read`, `container/read`, `compute/read`, `task/read`, `dataset/read`, `databricks/read`, `monitoring/read`, `mirror/read`, `email/read`, `ecr/pull`, `ecr-public/pull`. | `set(string)` | n/a | yes |
 | project | Project in kebab-case, for example `guitar` or `infra`. The role is named `<name_root>-<project>-ci-plan`, and static-site policies are scoped to resources tagged `Project = <project>`. | `string` | n/a | yes |
 | repository | GitHub repository whose workflows may assume the role, as `owner/repo`. | `string` | n/a | yes |
-| additional\_repositories | Other repositories whose workflows may assume the role, each trusted exactly like `repository` under its own IDs, for example the repository a platform's workflows are moving to. With both IDs, an entry is also trusted in GitHub's immutable subject form. | <pre>list(object({<br/>    repository    = string<br/>    owner_id      = optional(string)<br/>    repository_id = optional(string)<br/>  }))</pre> | `[]` | no |
-| owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role also trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`. | `string` | `null` | no |
+| additional\_repositories | Other repositories whose workflows may assume the role, each trusted exactly like `repository` under its own IDs, for example the repository a platform's workflows are moving to. With both IDs, an entry is trusted in GitHub's immutable subject form only, unless its `trust_name_subject` keeps the name form beside it; without them, in the name form. | <pre>list(object({<br/>    repository         = string<br/>    owner_id           = optional(string)<br/>    repository_id      = optional(string)<br/>    trust_name_subject = optional(bool, false)<br/>  }))</pre> | `[]` | no |
+| owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...` instead of the name form (see `trust_name_subject`). | `string` | `null` | no |
 | policy\_inputs | Values the requested policies are built from, one optional section per policy family, for example `tfstate = { bucket_arn, key or prefix }`, `static_site = { bucket_arn, zone_id?, record_names? }` and `foundation = { state_bucket_arn, hosted_zone_arn }`. Only the sections the requested policies need are required. The `ci-policies` module documents every section and checks the shape. | `any` | `{}` | no |
 | repository\_alias\_owner\_ids | Numeric GitHub owner ID of an alias whose owner is a different account from `repository`'s, keyed by the alias, for example `{ "new-org/example" = "123456789" }`: for a repository that is being transferred to another account, whose immutable subject then carries the new owner's ID. An alias without an entry is trusted with `owner_id`. | `map(string)` | `{}` | no |
 | repository\_aliases | Other names the same repository is trusted under, as `owner/repo`, for example its new name while it is being renamed. Each is trusted exactly like `repository`, with the same `repository_id` and, unless `repository_alias_owner_ids` gives it another, the same `owner_id`. Remove an alias once no workflow run can carry it. | `list(string)` | `[]` | no |
-| repository\_id | Numeric GitHub ID of the repository (`gh api repos/<owner>/<repo> --jq .id`). When set together with `owner_id`, the role also trusts GitHub's immutable subject form. | `string` | `null` | no |
+| repository\_id | Numeric GitHub ID of the repository (`gh api repos/<owner>/<repo> --jq .id`). When set together with `owner_id`, the role trusts GitHub's immutable subject form instead of the name form. | `string` | `null` | no |
+| trust\_name\_subject | Keep trusting GitHub's name subject form `repo:<owner>/<name>:...` for `repository` and its aliases when `owner_id` and `repository_id` are set, beside the immutable form. Set it only for a repository that still issues the name form (one created before 2026-07-15 that has not opted in to immutable subjects), and remove it once the repository has. Without the IDs the name form is trusted regardless. | `bool` | `false` | no |
 
 ## Outputs
 

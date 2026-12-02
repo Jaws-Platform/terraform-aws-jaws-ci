@@ -60,10 +60,9 @@ run "trusts_release_tags_only" {
 
   assert {
     condition = jsonencode(jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"]) == jsonencode([
-      "repo:example-org/rusty-chess-v2:ref:refs/tags/v*",
       "repo:example-org@35950238/rusty-chess-v2@100:ref:refs/tags/v*",
     ])
-    error_message = "the role must trust only the repository's v* release tags, classic and immutable subjects"
+    error_message = "the role must trust only the repository's v* release tags, in the immutable form"
   }
 
   assert {
@@ -144,4 +143,20 @@ run "rejects_bad_tag_pattern" {
   }
 
   expect_failures = [var.tag_pattern]
+}
+
+run "trust_name_subject_keeps_the_name_form" {
+  command = plan
+
+  variables {
+    trust_name_subject = true
+  }
+
+  assert {
+    condition = jsonencode(jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"]) == jsonencode([
+      "repo:example-org/rusty-chess-v2:ref:refs/tags/v*",
+      "repo:example-org@35950238/rusty-chess-v2@100:ref:refs/tags/v*",
+    ])
+    error_message = "trust_name_subject must keep the name form beside the immutable one"
+  }
 }

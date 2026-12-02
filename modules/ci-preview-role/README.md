@@ -12,8 +12,13 @@ serves it. It trusts `repo:<repository>:pull_request` and is named
 [`github-oidc-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/github-oidc-role) and [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies).
 
 With `owner_id` and `repository_id` set (from `gh api users/<owner> --jq .id`
-and `gh api repos/<owner>/<repo> --jq .id`), the role also trusts GitHub's
-immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`.
+and `gh api repos/<owner>/<repo> --jq .id`), the role trusts GitHub's
+immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`
+only, never the name form `repo:<owner>/<name>:...`: a name can pass to another
+repository, an ID never does. For a repository that still issues the name form
+(one created before 2026-07-15 that has not opted in), `trust_name_subject = true`
+keeps it beside the immutable one until the repository opts in. Without the IDs
+the role trusts the name form.
 The audience is pinned to `sts.amazonaws.com`.
 
 ## Permissions
@@ -97,9 +102,10 @@ No resources.
 | policies | Managed policies to create and attach, by catalog name. This role accepts only preview and common policies: `static-site/previews`, `ecr/pull`, `ecr-public/pull`. | `set(string)` | n/a | yes |
 | project | Project in kebab-case, for example `guitar` or `infra`. The role is named `<name_root>-<project>-ci-preview`, and static-site policies are scoped to resources tagged `Project = <project>`. | `string` | n/a | yes |
 | repository | GitHub repository whose workflows may assume the role, as `owner/repo`. | `string` | n/a | yes |
-| owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role also trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`. | `string` | `null` | no |
+| owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...` instead of the name form (see `trust_name_subject`). | `string` | `null` | no |
 | policy\_inputs | Values the requested policies are built from, one optional section per policy family. `static-site/previews` needs `static_site = { bucket_arn }`; `ecr/pull` needs `ecr = { repository_arn }` (or `ecr = { repository_arns }` for several repositories, one policy each). The `ci-policies` module checks the shape. | `any` | `{}` | no |
-| repository\_id | Numeric GitHub ID of the repository (`gh api repos/<owner>/<repo> --jq .id`). When set together with `owner_id`, the role also trusts GitHub's immutable subject form. | `string` | `null` | no |
+| repository\_id | Numeric GitHub ID of the repository (`gh api repos/<owner>/<repo> --jq .id`). When set together with `owner_id`, the role trusts GitHub's immutable subject form instead of the name form. | `string` | `null` | no |
+| trust\_name\_subject | Keep trusting GitHub's name subject form `repo:<owner>/<name>:...` for `repository` when `owner_id` and `repository_id` are set, beside the immutable form. Set it only for a repository that still issues the name form (one created before 2026-07-15 that has not opted in to immutable subjects), and remove it once the repository has. Without the IDs the name form is trusted regardless. | `bool` | `false` | no |
 
 ## Outputs
 

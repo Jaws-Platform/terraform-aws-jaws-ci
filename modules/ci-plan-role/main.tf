@@ -24,6 +24,7 @@ module "role" {
   additional_repositories    = var.additional_repositories
   owner_id                   = var.owner_id
   repository_id              = var.repository_id
+  trust_name_subject         = var.trust_name_subject
   oidc_provider_arn          = var.oidc_provider_arn
   subjects                   = ["pull_request"]
   trust_statement_sid        = "GitHubPullRequests"
