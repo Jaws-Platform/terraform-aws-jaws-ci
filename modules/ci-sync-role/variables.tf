@@ -58,18 +58,18 @@ variable "oidc_provider_arn" {
 }
 
 variable "policies" {
-  description = "Managed policies to create and attach, by catalog name. This role accepts only sync and common policies: `mirror/sync`, `ecr/pull`, `ecr-public/pull`."
+  description = "Managed policies to create and attach, by catalog name. This role accepts only sync and common policies: `mirror/sync`, `private-site/deploy`, `ecr/pull`, `ecr-public/pull`."
   type        = set(string)
 
   # Mirrors the catalog's allow-list so the error names this module.
   validation {
-    condition     = length(var.policies) > 0 && alltrue([for p in var.policies : contains(["mirror/sync", "ecr/pull", "ecr-public/pull"], p)])
-    error_message = "ci-sync-role accepts only sync and common policies: mirror/sync, ecr/pull, ecr-public/pull."
+    condition     = length(var.policies) > 0 && alltrue([for p in var.policies : contains(["mirror/sync", "private-site/deploy", "ecr/pull", "ecr-public/pull"], p)])
+    error_message = "ci-sync-role accepts only sync and common policies: mirror/sync, private-site/deploy, ecr/pull, ecr-public/pull."
   }
 }
 
 variable "policy_inputs" {
-  description = "Values the requested policies are built from, one optional section per policy family. `mirror/sync` needs `mirror = { bucket_name }`, the project's mirror bucket; `ecr/pull` needs `ecr = { repository_arn }` (or `ecr = { repository_arns }` for several repositories, one policy each). The `ci-policies` module checks the shape."
+  description = "Values the requested policies are built from, one optional section per policy family. `mirror/sync` needs `mirror = { bucket_name }`, the project's mirror bucket; `private-site/deploy` needs `private_site = { bucket_name, distribution_arn }`; `ecr/pull` needs `ecr = { repository_arn }` (or `ecr = { repository_arns }` for several repositories, one policy each). The `ci-policies` module checks the shape."
   # `any`: the catalog module owns the type, so adding a policy family does not
   # touch the role modules.
   type    = any

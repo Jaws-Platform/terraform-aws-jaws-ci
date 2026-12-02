@@ -167,6 +167,37 @@ run "accepts_the_image_pull" {
   }
 }
 
+run "accepts_private_site_deploy" {
+  command = plan
+
+  variables {
+    project  = "internal"
+    policies = ["private-site/deploy", "ecr/pull"]
+    policy_inputs = {
+      private_site = {
+        bucket_name      = "acme-internal"
+        distribution_arn = "arn:aws:cloudfront::123456789012:distribution/E1234567890ABC"
+      }
+      ecr = { repository_arn = "arn:aws:ecr:us-east-1:123456789012:repository/acme-platform" }
+    }
+  }
+
+  assert {
+    condition     = module.policies.names["private-site/deploy"] == "acme-internal-ci-sync-private-site-deploy"
+    error_message = "the sync role accepts private-site/deploy"
+  }
+}
+
+run "rejects_private_site_manage" {
+  command = plan
+
+  variables {
+    policies = ["private-site/manage"]
+  }
+
+  expect_failures = [var.policies]
+}
+
 run "rejects_read_and_write_policies" {
   command = plan
 

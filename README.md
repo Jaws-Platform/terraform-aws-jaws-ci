@@ -73,7 +73,7 @@ request for a policy outside a role's classes fails at plan time.
 | [`ci-preview-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-preview-role) | The role pull request workflows assume to publish a preview of a static site. It can write nothing but `previews/` in the site bucket. |
 | [`ci-release-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-release-role) | The role a release tag's workflow assumes to push a container image and roll it out. It can change no infrastructure. |
 | [`ci-task-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-task-role) | The role a workflow assumes to run one task on a dedicated, short-lived EC2 instance and terminate it. |
-| [`ci-sync-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-sync-role) | The role one branch's workflow assumes to make a mirror project's bucket match its repository. It can write the bucket's current objects and nothing else. |
+| [`ci-sync-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-sync-role) | The role one branch's workflow assumes to make a mirror project's bucket match its repository (`mirror/sync`), or to deploy a private site under `prod/` and invalidate its distribution (`private-site/deploy`). It can do that and nothing else. |
 | [`github-oidc-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/github-oidc-role) | One role GitHub Actions assumes through OIDC, for any subjects, with your own inline and managed policies. The building block of the six above, and the module to use when the catalog does not fit. |
 | [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies) | The policy catalog: one managed policy per requested name, and the rules for which role may hold which. The role modules call it; it is rarely used directly. |
 
@@ -259,8 +259,10 @@ module "docs_publisher" {
   context can assume it: a push, and also `pull_request_target`,
   `issue_comment`, `workflow_run` and scheduled or dispatched runs on the
   branch. Protect the branch where the plan allows, and never run a pull
-  request's code from such a workflow. `mirror/sync` is small on purpose: it
-  cannot read an object, delete a version or change the bucket.
+  request's code from such a workflow. `mirror/sync` and `private-site/deploy`
+  are small on purpose: neither can read an object, delete a version or change
+  the bucket, and `private-site/deploy` writes only under `prod/` and
+  invalidates only its one distribution, which it can't change.
 - **Write policies grant no reads.** Terraform refreshes before it changes
   anything, so list the read policy next to each write policy in
   `apply_policies`: `static-site/read` with `static-site/deploy`, and so on.
