@@ -223,3 +223,43 @@ run "reads_prices_and_placement_scores" {
     error_message = "price and placement reads are read-only gaps"
   }
 }
+
+# Without max_hours, the lifetime tag is still required, with any value.
+run "requires_the_lifetime_tag" {
+  command = plan
+
+  assert {
+    condition = (
+      [for s in jsondecode(aws_iam_policy.this.policy).Statement : s if s.Sid == "RunTaskInstances"][0].Condition.StringLike["aws:RequestTag/MaxLifetimeHours"] == "?*" &&
+      !contains(keys([for s in jsondecode(aws_iam_policy.this.policy).Statement : s if s.Sid == "RunTaskInstances"][0].Condition.StringEquals), "aws:RequestTag/MaxLifetimeHours")
+    )
+    error_message = "a launch without a MaxLifetimeHours tag must be refused"
+  }
+}
+
+# With max_hours, the tag's value must be a whole number of hours up to it.
+run "bounds_the_lifetime_tag" {
+  command = plan
+
+  variables {
+    max_hours = 6
+  }
+
+  assert {
+    condition = (
+      jsonencode([for s in jsondecode(aws_iam_policy.this.policy).Statement : s if s.Sid == "RunTaskInstances"][0].Condition.StringEquals["aws:RequestTag/MaxLifetimeHours"]) == jsonencode(["1", "2", "3", "4", "5", "6"]) &&
+      !contains(keys([for s in jsondecode(aws_iam_policy.this.policy).Statement : s if s.Sid == "RunTaskInstances"][0].Condition), "StringLike")
+    )
+    error_message = "MaxLifetimeHours must be one of 1..max_hours"
+  }
+}
+
+run "rejects_a_fractional_max_hours" {
+  command = plan
+
+  variables {
+    max_hours = 2.5
+  }
+
+  expect_failures = [var.max_hours]
+}

@@ -19,6 +19,22 @@ locals {
     "aws:RequestTag/Purpose" = "ci-task"
   }
 
+  # Every task instance carries its lifetime, so a sweep always has a deadline
+  # to hold it to: a whole number of hours, from 1 to max_hours when it is set.
+  # IAM compares tag values as strings, so the allowed values are listed.
+  lifetime_values = var.max_hours == null ? [] : [for h in range(1, var.max_hours + 1) : tostring(h)]
+  instance_conditions = merge(
+    {
+      ArnLike = { "ec2:LaunchTemplate" = "${local.ec2}:launch-template/*" }
+      StringEquals = merge(
+        local.task_tags,
+        { "ec2:InstanceType" = var.instance_types },
+        var.max_hours == null ? {} : { "aws:RequestTag/MaxLifetimeHours" = local.lifetime_values },
+      )
+    },
+    var.max_hours == null ? { StringLike = { "aws:RequestTag/MaxLifetimeHours" = "?*" } } : {},
+  )
+
   # For the role a consumer repository's pull requests and main branch assume
   # to run one task on a fresh instance: launch it from the project's template,
   # send it the task, read the task's output, terminate it. Nothing else.
@@ -40,14 +56,11 @@ locals {
       {
         # Requiring the ec2:LaunchTemplate key means a launch without a
         # template is denied; RunFromProjectTemplate limits which template.
-        Sid      = "RunTaskInstances"
-        Effect   = "Allow"
-        Action   = "ec2:RunInstances"
-        Resource = "${local.ec2}:instance/*"
-        Condition = {
-          ArnLike      = { "ec2:LaunchTemplate" = "${local.ec2}:launch-template/*" }
-          StringEquals = merge(local.task_tags, { "ec2:InstanceType" = var.instance_types })
-        }
+        Sid       = "RunTaskInstances"
+        Effect    = "Allow"
+        Action    = "ec2:RunInstances"
+        Resource  = "${local.ec2}:instance/*"
+        Condition = local.instance_conditions
       },
       {
         # A spot launch also authorizes a spot request. It carries no tags;

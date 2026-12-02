@@ -762,6 +762,26 @@ run "task_role_accepts_only_task_and_common" {
   }
 }
 
+run "task_launch_bounds_the_lifetime_tag" {
+  command = plan
+
+  variables {
+    role     = "task"
+    project  = "rusty-chess"
+    policies = ["task/launch"]
+    policy_inputs = {
+      task = { instance_types = ["c8a.xlarge"], max_hours = 3 }
+    }
+  }
+
+  assert {
+    condition = jsonencode(one([
+      for s in jsondecode(output.documents["task/launch"]).Statement : s.Condition.StringEquals["aws:RequestTag/MaxLifetimeHours"] if s.Sid == "RunTaskInstances"
+    ])) == jsonencode(["1", "2", "3"])
+    error_message = "policy_inputs.task.max_hours must reach task/launch"
+  }
+}
+
 run "task_launch_passes_only_the_profile_roles" {
   command = plan
 
