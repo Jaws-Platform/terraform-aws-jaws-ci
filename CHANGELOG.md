@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.13.0...v0.14.0) (2026-12-02)
+
+
+### Features
+
+* **ci-policies:** bound task lifetimes and let the monitoring stack manage its guardrails ([#48](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/issues/48)) ([82d12a1](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/commit/82d12a19b2d0c1a0fd32c821b32fee33a7f62587))
+
 ## [0.13.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.12.0...v0.13.0) (2026-12-02)
 
 
