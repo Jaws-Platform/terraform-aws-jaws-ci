@@ -85,6 +85,13 @@ variable "trust_name_subject" {
   nullable    = false
 }
 
+variable "trust_main" {
+  description = "Also trust the repository's `main` branch (`ref:refs/heads/main`), in every subject form the role trusts: a job on `main` with no environment, such as a release's plan before its prod approval. Pull requests can already assume the role with any branch's code, and a job on `main` runs only reviewed code, so it widens nothing a branch can reach. The trust statement's Sid stays `GitHubPullRequests`."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "oidc_provider_arn" {
   description = "ARN of the account's GitHub Actions OIDC provider (`token.actions.githubusercontent.com`)."
   type        = string

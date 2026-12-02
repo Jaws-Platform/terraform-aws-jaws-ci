@@ -58,6 +58,32 @@ run "role_identity" {
   }
 }
 
+run "trusts_main_when_asked" {
+  command = plan
+
+  variables {
+    owner_id           = "35950238"
+    repository_id      = "123456789"
+    trust_name_subject = true
+    trust_main         = true
+  }
+
+  assert {
+    condition = jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
+      "repo:example-org/guitar:pull_request",
+      "repo:example-org/guitar:ref:refs/heads/main",
+      "repo:example-org@35950238/guitar@123456789:pull_request",
+      "repo:example-org@35950238/guitar@123456789:ref:refs/heads/main",
+    ]
+    error_message = "trust_main must add exactly ref:refs/heads/main, in every subject form the role trusts"
+  }
+
+  assert {
+    condition     = length(jsondecode(module.role.assume_role_policy).Statement) == 1 && jsondecode(module.role.assume_role_policy).Statement[0].Sid == "GitHubPullRequests"
+    error_message = "main joins the one trust statement, whose Sid stays GitHubPullRequests"
+  }
+}
+
 run "trusts_pull_requests_only" {
   command = plan
 
