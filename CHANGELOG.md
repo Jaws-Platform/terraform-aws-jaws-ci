@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.12.0...v0.13.0) (2026-12-02)
+
+
+### Features
+
+* **ci-plan-role:** let a plan role also trust the repository's main branch ([#49](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/issues/49)) ([6d616d1](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/commit/6d616d132c9ffee1a7d33283620b0f4526dafd58))
+
 ## [0.12.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.11.0...v0.12.0) (2026-12-02)
 
 

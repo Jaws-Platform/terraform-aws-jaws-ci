@@ -45,7 +45,7 @@ default.
 ```hcl
 module "ci_preview" {
   source  = "Jaws-Platform/jaws-ci/aws//modules/ci-preview-role"
-  version = "0.12.0" # x-release-please-version
+  version = "0.13.0" # x-release-please-version
 
   name_root         = "acme"
   project           = "guitar"
