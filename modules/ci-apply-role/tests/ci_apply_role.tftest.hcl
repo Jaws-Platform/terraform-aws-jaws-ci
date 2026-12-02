@@ -102,8 +102,6 @@ run "trusts_a_transferred_repository_under_its_new_owner_id" {
 
   assert {
     condition = jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
-      "repo:example-org/acme-technologies-infra:environment:prod",
-      "repo:Some-Org/jaws:environment:prod",
       "repo:example-org@35950238/acme-technologies-infra@123456789:environment:prod",
       "repo:Some-Org@359185083/jaws@123456789:environment:prod",
     ]
@@ -147,7 +145,7 @@ run "no_additional_environments_changes_nothing" {
   }
 }
 
-run "trusts_each_additional_environment_in_both_subject_forms" {
+run "trusts_each_additional_environment_in_the_immutable_form" {
   command = plan
 
   variables {
@@ -158,12 +156,10 @@ run "trusts_each_additional_environment_in_both_subject_forms" {
 
   assert {
     condition = jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
-      "repo:example-org/acme-technologies-infra:environment:prod",
-      "repo:example-org/acme-technologies-infra:environment:prod-rollout",
       "repo:example-org@35950238/acme-technologies-infra@123456789:environment:prod",
       "repo:example-org@35950238/acme-technologies-infra@123456789:environment:prod-rollout",
     ]
-    error_message = "each additional environment must add environment:<name> in the name form and the ID form"
+    error_message = "each additional environment must add environment:<name> in the immutable form"
   }
 
   assert {
@@ -270,8 +266,6 @@ run "trusts_another_repository_for_the_environment_only" {
 
   assert {
     condition = jsondecode(output.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
-      "repo:example-org/acme-technologies-infra:environment:prod",
-      "repo:acme/platform:environment:prod",
       "repo:example-org@35950238/acme-technologies-infra@1420037633:environment:prod",
       "repo:acme@10000099/platform@20000099:environment:prod",
     ]
@@ -281,5 +275,23 @@ run "trusts_another_repository_for_the_environment_only" {
   assert {
     condition     = output.assume_role_policy == module.role.assume_role_policy
     error_message = "assume_role_policy must be the role's trust policy"
+  }
+}
+
+run "trust_name_subject_keeps_the_name_form" {
+  command = plan
+
+  variables {
+    owner_id           = "35950238"
+    repository_id      = "123456789"
+    trust_name_subject = true
+  }
+
+  assert {
+    condition = jsonencode(jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == jsonencode([
+      "repo:example-org/acme-technologies-infra:environment:prod",
+      "repo:example-org@35950238/acme-technologies-infra@123456789:environment:prod",
+    ])
+    error_message = "trust_name_subject must keep the name form beside the immutable one"
   }
 }

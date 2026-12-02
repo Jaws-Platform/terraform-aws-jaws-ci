@@ -21,6 +21,7 @@ module "role" {
   repository          = var.repository
   owner_id            = var.owner_id
   repository_id       = var.repository_id
+  trust_name_subject  = var.trust_name_subject
   oidc_provider_arn   = var.oidc_provider_arn
   subjects            = ["ref:refs/tags/${var.tag_pattern}"]
   trust_statement_sid = "GitHubReleaseTags"

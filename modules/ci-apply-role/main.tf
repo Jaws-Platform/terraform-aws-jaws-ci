@@ -34,6 +34,7 @@ module "role" {
   additional_repositories    = var.additional_repositories
   owner_id                   = var.owner_id
   repository_id              = var.repository_id
+  trust_name_subject         = var.trust_name_subject
   oidc_provider_arn          = var.oidc_provider_arn
   subjects                   = [for e in local.environments : "environment:${e}"]
   trust_statement_sid        = local.apply_trust_sid

@@ -33,8 +33,13 @@ tags, environments and wildcards fail at plan time.
   any event other than `pull_request`, `push` and `workflow_dispatch`.
 
 With `owner_id` and `repository_id` set (from `gh api users/<owner> --jq .id`
-and `gh api repos/<owner>/<repo> --jq .id`), the role also trusts GitHub's
-immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`.
+and `gh api repos/<owner>/<repo> --jq .id`), the role trusts GitHub's
+immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`
+only, never the name form `repo:<owner>/<name>:...`: a name can pass to another
+repository, an ID never does. For a repository that still issues the name form
+(one created before 2026-07-15 that has not opted in), `trust_name_subject = true`
+keeps it beside the immutable one until the repository opts in. Without the IDs
+the role trusts the name form.
 The audience is pinned to `sts.amazonaws.com`.
 
 ## Permissions
@@ -138,10 +143,11 @@ No resources.
 | project | Project in kebab-case, for example `chess-bot`. The role is named `<name_root>-<project>-ci-task`, and `task/launch` is scoped to the project's launch templates, network, task role and instances tagged `Project = <project>` and `Purpose = ci-task`. | `string` | n/a | yes |
 | repository | GitHub repository whose workflows may assume the role, as `owner/repo`. | `string` | n/a | yes |
 | max\_session\_duration | Maximum session duration in seconds. The job that runs a task holds one session for the whole of it, so the session must outlast the project's longest task (`max_hours` of the `task-runner` module) plus launch and setup. The default, 7 hours, covers the default 6-hour cap; raise it, to at most 12 hours, for longer tasks. | `number` | `25200` | no |
-| owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role also trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`. | `string` | `null` | no |
+| owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...` instead of the name form (see `trust_name_subject`). | `string` | `null` | no |
 | policy\_inputs | Values the requested policies are built from, one optional section per policy family. `task/launch` needs `task = { instance_types }`, plus `profiles` when the project has more than the `cpu` profile; `task/records` needs `task = { records = { bucket, prefix } }`, the bucket's name and the key prefix the records are written under; `ecr/pull` needs `ecr = { repository_arn }` (or `ecr = { repository_arns }` for several repositories, one policy each). The `ci-policies` module checks the shape. | `any` | `{}` | no |
-| repository\_id | Numeric GitHub ID of the repository (`gh api repos/<owner>/<repo> --jq .id`). When set together with `owner_id`, the role also trusts GitHub's immutable subject form. | `string` | `null` | no |
+| repository\_id | Numeric GitHub ID of the repository (`gh api repos/<owner>/<repo> --jq .id`). When set together with `owner_id`, the role trusts GitHub's immutable subject form instead of the name form. | `string` | `null` | no |
 | subjects | GitHub OIDC subjects, after `repo:<repository>:`, whose workflows may assume the role. The default trusts the repository's pull requests and its `main` branch. GitHub issues no OIDC token to pull request runs from forks, so `pull_request` admits same-repository pull requests only. Each subject is exact: `pull_request` or `ref:refs/heads/<branch>`, with no wildcards. | `list(string)` | <pre>[<br/>  "pull_request",<br/>  "ref:refs/heads/main"<br/>]</pre> | no |
+| trust\_name\_subject | Keep trusting GitHub's name subject form `repo:<owner>/<name>:...` for `repository` when `owner_id` and `repository_id` are set, beside the immutable form. Set it only for a repository that still issues the name form (one created before 2026-07-15 that has not opted in to immutable subjects), and remove it once the repository has. Without the IDs the name form is trusted regardless. | `bool` | `false` | no |
 
 ## Outputs
 

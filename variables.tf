@@ -26,17 +26,18 @@ variable "repository_alias_owner_ids" {
 }
 
 variable "additional_repositories" {
-  description = "Other repositories whose workflows may assume the role, each trusted exactly like `repository` under its own IDs, for example the repository a platform's workflows are moving to. With both IDs, an entry is also trusted in GitHub's immutable subject form."
+  description = "Other repositories whose workflows may assume the role, each trusted exactly like `repository` under its own IDs, for example the repository a platform's workflows are moving to. With both IDs, an entry is trusted in GitHub's immutable subject form only, unless its `trust_name_subject` keeps the name form beside it; without them, in the name form."
   type = list(object({
-    repository    = string
-    owner_id      = optional(string)
-    repository_id = optional(string)
+    repository         = string
+    owner_id           = optional(string)
+    repository_id      = optional(string)
+    trust_name_subject = optional(bool, false)
   }))
   default = []
 }
 
 variable "owner_id" {
-  description = "Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). Set it together with `repository_id` and both roles also trust GitHub's immutable subject form, `repo:<owner>@<owner_id>/<name>@<repository_id>:...`. Null trusts the classic form only."
+  description = "Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). Set it together with `repository_id` and both roles trust GitHub's immutable subject form, `repo:<owner>@<owner_id>/<name>@<repository_id>:...`, instead of the name form (see `trust_name_subject`). Null trusts the name form only."
   type        = string
   default     = null
 }
@@ -45,6 +46,13 @@ variable "repository_id" {
   description = "Numeric GitHub ID of the repository (`gh api repos/<owner>/<repo> --jq .id`). Set it together with `owner_id`."
   type        = string
   default     = null
+}
+
+variable "trust_name_subject" {
+  description = "Keep trusting GitHub's name subject form `repo:<owner>/<name>:...` for `repository` and its aliases when `owner_id` and `repository_id` are set, beside the immutable form. Set it only for a repository that still issues the name form (one created before 2026-07-15 that has not opted in to immutable subjects), and remove it once the repository has. Without the IDs the name form is trusted regardless."
+  type        = bool
+  default     = false
+  nullable    = false
 }
 
 variable "oidc_provider_arn" {

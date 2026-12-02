@@ -76,7 +76,7 @@ run "trusts_the_main_branch_only" {
   }
 }
 
-run "trusts_the_immutable_form_too" {
+run "trusts_only_the_immutable_form_with_ids" {
   command = plan
 
   variables {
@@ -86,10 +86,9 @@ run "trusts_the_immutable_form_too" {
 
   assert {
     condition = jsonencode(flatten([jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]])) == jsonencode([
-      "repo:acme/handbook:ref:refs/heads/main",
       "repo:acme@1/handbook@2:ref:refs/heads/main",
     ])
-    error_message = "with both IDs the role trusts the classic and the immutable subject of main, and nothing else"
+    error_message = "with both IDs the role trusts the immutable subject of main, and nothing else"
   }
 }
 
@@ -187,4 +186,22 @@ run "rejects_a_name_over_64_characters" {
   }
 
   expect_failures = [var.project]
+}
+
+run "trust_name_subject_keeps_the_name_form" {
+  command = plan
+
+  variables {
+    owner_id           = "1"
+    repository_id      = "2"
+    trust_name_subject = true
+  }
+
+  assert {
+    condition = jsonencode(jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == jsonencode([
+      "repo:acme/handbook:ref:refs/heads/main",
+      "repo:acme@1/handbook@2:ref:refs/heads/main",
+    ])
+    error_message = "trust_name_subject must keep the name form beside the immutable one"
+  }
 }

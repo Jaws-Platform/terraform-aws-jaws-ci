@@ -123,12 +123,10 @@ run "trust_policy_with_ids" {
 
   assert {
     condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
-      "repo:example-org/example:pull_request",
-      "repo:example-org/example:environment:prod",
       "repo:example-org@35950238/example@1420037633:pull_request",
       "repo:example-org@35950238/example@1420037633:environment:prod",
     ]
-    error_message = "with IDs the sub list is every prefix (classic, then immutable) joined to every subject suffix"
+    error_message = "with IDs the sub list is the immutable prefix joined to every subject suffix, and no name form"
   }
 }
 
@@ -143,10 +141,6 @@ run "an_alias_is_trusted_like_the_repository_itself" {
 
   assert {
     condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
-      "repo:example-org/example:pull_request",
-      "repo:example-org/example:environment:prod",
-      "repo:example-org/renamed:pull_request",
-      "repo:example-org/renamed:environment:prod",
       "repo:example-org@35950238/example@1420037633:pull_request",
       "repo:example-org@35950238/example@1420037633:environment:prod",
       "repo:example-org@35950238/renamed@1420037633:pull_request",
@@ -186,8 +180,6 @@ run "an_alias_in_another_organization_keeps_its_own_owner_name" {
 
   assert {
     condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
-      "repo:example-org/example:pull_request",
-      "repo:Some-Org/example:pull_request",
       "repo:example-org@35950238/example@1420037633:pull_request",
       "repo:Some-Org@35950238/example@1420037633:pull_request",
     ]
@@ -208,8 +200,6 @@ run "a_transferred_repository_is_trusted_under_its_new_owner_id" {
 
   assert {
     condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
-      "repo:example-org/example:pull_request",
-      "repo:Some-Org/example:pull_request",
       "repo:example-org@35950238/example@1420037633:pull_request",
       "repo:Some-Org@359185083/example@1420037633:pull_request",
     ]
@@ -230,9 +220,6 @@ run "only_the_aliases_listed_get_another_owner_id" {
 
   assert {
     condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
-      "repo:example-org/example:pull_request",
-      "repo:example-org/renamed:pull_request",
-      "repo:Some-Org/example:pull_request",
       "repo:example-org@35950238/example@1420037633:pull_request",
       "repo:example-org@35950238/renamed@1420037633:pull_request",
       "repo:Some-Org@359185083/example@1420037633:pull_request",
@@ -569,8 +556,6 @@ run "another_repository_is_trusted_under_its_own_ids" {
 
   assert {
     condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
-      "repo:example-org/example:pull_request",
-      "repo:acme/platform:pull_request",
       "repo:example-org@35950238/example@1420037633:pull_request",
       "repo:acme@10000099/platform@20000099:pull_request",
     ]
@@ -590,11 +575,10 @@ run "another_repository_without_ids_is_trusted_in_the_classic_form_only" {
 
   assert {
     condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
-      "repo:example-org/example:pull_request",
       "repo:acme/platform:pull_request",
       "repo:example-org@35950238/example@1420037633:pull_request",
     ]
-    error_message = "an entry without IDs has a classic subject and no immutable one"
+    error_message = "an entry without IDs has a name-form subject and no immutable one, before the immutable subjects"
   }
 }
 
@@ -676,4 +660,107 @@ run "rejects_a_malformed_other_repository" {
   }
 
   expect_failures = [var.additional_repositories]
+}
+
+run "trust_name_subject_keeps_the_name_form_beside_the_immutable_one" {
+  command = plan
+
+  variables {
+    owner_id           = "35950238"
+    repository_id      = "1420037633"
+    repository_aliases = ["example-org/renamed"]
+    trust_name_subject = true
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
+      "repo:example-org/example:pull_request",
+      "repo:example-org/example:environment:prod",
+      "repo:example-org/renamed:pull_request",
+      "repo:example-org/renamed:environment:prod",
+      "repo:example-org@35950238/example@1420037633:pull_request",
+      "repo:example-org@35950238/example@1420037633:environment:prod",
+      "repo:example-org@35950238/renamed@1420037633:pull_request",
+      "repo:example-org@35950238/renamed@1420037633:environment:prod",
+    ]
+    error_message = "trust_name_subject keeps the name form of the repository and its aliases, before the immutable form"
+  }
+}
+
+run "trust_name_subject_without_ids_changes_nothing" {
+  command = plan
+
+  variables {
+    trust_name_subject = true
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
+      "repo:example-org/example:pull_request",
+      "repo:example-org/example:environment:prod",
+    ]
+    error_message = "without IDs the name form is trusted whatever trust_name_subject says"
+  }
+}
+
+run "trust_name_subject_of_the_repository_leaves_another_repository_immutable" {
+  command = plan
+
+  variables {
+    owner_id                = "35950238"
+    repository_id           = "1420037633"
+    subjects                = ["pull_request"]
+    trust_name_subject      = true
+    additional_repositories = [{ repository = "acme/platform", owner_id = "10000099", repository_id = "20000099" }]
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
+      "repo:example-org/example:pull_request",
+      "repo:example-org@35950238/example@1420037633:pull_request",
+      "repo:acme@10000099/platform@20000099:pull_request",
+    ]
+    error_message = "the role's trust_name_subject covers the repository and its aliases, not another repository"
+  }
+}
+
+run "another_repository_keeps_its_name_form_with_its_own_trust_name_subject" {
+  command = plan
+
+  variables {
+    owner_id      = "35950238"
+    repository_id = "1420037633"
+    subjects      = ["pull_request"]
+    additional_repositories = [
+      { repository = "acme/platform", owner_id = "10000099", repository_id = "20000099", trust_name_subject = true },
+      { repository = "acme/other", owner_id = "10000099", repository_id = "20000100" },
+    ]
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
+      "repo:acme/platform:pull_request",
+      "repo:example-org@35950238/example@1420037633:pull_request",
+      "repo:acme@10000099/platform@20000099:pull_request",
+      "repo:acme@10000099/other@20000100:pull_request",
+    ]
+    error_message = "an entry's trust_name_subject keeps that entry's name form only"
+  }
+}
+
+run "glob_subjects_with_ids_are_immutable_only" {
+  command = plan
+
+  variables {
+    owner_id      = "35950238"
+    repository_id = "1420037633"
+    subjects      = ["ref:refs/tags/v*"]
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role.this.assume_role_policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"] == [
+      "repo:example-org@35950238/example@1420037633:ref:refs/tags/v*",
+    ]
+    error_message = "with IDs a glob subject is matched in the immutable form only"
+  }
 }

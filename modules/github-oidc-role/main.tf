@@ -1,25 +1,34 @@
 locals {
   # GitHub issues the `sub` claim in one of two shapes depending on the
-  # repository's OIDC settings: the classic repo:<owner>/<name> and the
-  # immutable repo:<owner>@<owner_id>/<name>@<repository_id>. Trust both when
-  # the IDs are supplied so the role works whichever form the repo uses.
+  # repository's OIDC settings: the name form repo:<owner>/<name> and the
+  # immutable form repo:<owner>@<owner_id>/<name>@<repository_id>. A name can
+  # change hands (a rename, a transfer, a deleted owner); an ID never does. A
+  # repository that issues the immutable form never presents the name form, so
+  # when both IDs are known the role trusts the immutable form only, and the
+  # name form only where `trust_name_subject` keeps it for a repository that
+  # still issues it. Without the IDs the name form is all there is.
+  #
   # `repository` first, then each alias (another name of the same repository,
-  # for a rename or a transfer), so a role without aliases keeps its trust
-  # policy unchanged. A transfer changes the owner's ID as well as its name,
-  # so an alias may carry its own; without one it has `owner_id`, and the
-  # subjects are exactly what they were before an alias could.
+  # for a rename or a transfer). A transfer changes the owner's ID as well as
+  # its name, so an alias may carry its own; without one it has `owner_id`.
   repositories = concat([var.repository], var.repository_aliases)
+  has_ids      = var.owner_id != null && var.repository_id != null
 
   # Then each additional repository (another repository, for example the one a
-  # platform's workflows are moving to), trusted under its own IDs: its classic
-  # subject after the aliases', its immutable one, only when it has IDs, after
-  # the immutable ones above. With none, the list is what it was before.
+  # platform's workflows are moving to), trusted under its own IDs and its own
+  # `trust_name_subject`.
   additional_with_ids = [for a in var.additional_repositories : a if a.owner_id != null && a.repository_id != null]
+  additional_by_name = [
+    for a in var.additional_repositories : a
+    if a.owner_id == null || a.repository_id == null || a.trust_name_subject
+  ]
 
+  # Name forms first (the repository and its aliases, then the additional
+  # repositories), then the immutable forms in the same order.
   subject_prefixes = concat(
-    [for r in local.repositories : "repo:${r}"],
-    [for a in var.additional_repositories : "repo:${a.repository}"],
-    var.owner_id == null ? [] : [
+    !local.has_ids || var.trust_name_subject ? [for r in local.repositories : "repo:${r}"] : [],
+    [for a in local.additional_by_name : "repo:${a.repository}"],
+    !local.has_ids ? [] : [
       for r in local.repositories : "repo:${split("/", r)[0]}@${lookup(var.repository_alias_owner_ids, r, var.owner_id)}/${split("/", r)[1]}@${var.repository_id}"
     ],
     [
@@ -27,7 +36,7 @@ locals {
     ],
   )
 
-  # Every prefix joined to every suffix, prefixes outermost, so the classic
+  # Every prefix joined to every suffix, prefixes outermost, so any name-form
   # subjects come first and the immutable ones follow in the same order.
   subjects = flatten([
     for p in local.subject_prefixes : [for s in var.subjects : "${p}:${s}"]

@@ -26,8 +26,13 @@ trusts tag refs instead:
   can release. Protect tags with a ruleset if more than the owner can push.
 
 With `owner_id` and `repository_id` set (from `gh api users/<owner> --jq .id`
-and `gh api repos/<owner>/<repo> --jq .id`), the role also trusts GitHub's
-immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`.
+and `gh api repos/<owner>/<repo> --jq .id`), the role trusts GitHub's
+immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`
+only, never the name form `repo:<owner>/<name>:...`: a name can pass to another
+repository, an ID never does. For a repository that still issues the name form
+(one created before 2026-07-15 that has not opted in), `trust_name_subject = true`
+keeps it beside the immutable one until the repository opts in. Without the IDs
+the role trusts the name form.
 The audience is pinned to `sts.amazonaws.com`.
 
 ## Permissions
@@ -94,10 +99,11 @@ No resources.
 | policies | Managed policies to create and attach, by catalog name. This role accepts only release and common policies: `container/release`, `ecr/pull`, `ecr-public/pull`. | `set(string)` | n/a | yes |
 | project | Project in kebab-case, for example `chess-bot`. The role is named `<name_root>-<project>-ci-release`, and `container/release` is scoped to the project's repository, `/<name_root>/<project>/bot/*` parameters and instances tagged `Project = <project>`. | `string` | n/a | yes |
 | repository | GitHub repository whose workflows may assume the role, as `owner/repo`. | `string` | n/a | yes |
-| owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role also trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`. | `string` | `null` | no |
+| owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...` instead of the name form (see `trust_name_subject`). | `string` | `null` | no |
 | policy\_inputs | Values the requested policies are built from, one optional section per policy family. `container/release` needs none; `ecr/pull` needs `ecr = { repository_arn }` (or `ecr = { repository_arns }` for several repositories, one policy each). The `ci-policies` module checks the shape. | `any` | `{}` | no |
-| repository\_id | Numeric GitHub ID of the repository (`gh api repos/<owner>/<repo> --jq .id`). When set together with `owner_id`, the role also trusts GitHub's immutable subject form. | `string` | `null` | no |
+| repository\_id | Numeric GitHub ID of the repository (`gh api repos/<owner>/<repo> --jq .id`). When set together with `owner_id`, the role trusts GitHub's immutable subject form instead of the name form. | `string` | `null` | no |
 | tag\_pattern | Git tags whose workflows may assume the role, as a glob. The role trusts `ref:refs/tags/<tag_pattern>`; the default `v*` matches Release Please tags like `v1.2.3`. | `string` | `"v*"` | no |
+| trust\_name\_subject | Keep trusting GitHub's name subject form `repo:<owner>/<name>:...` for `repository` when `owner_id` and `repository_id` are set, beside the immutable form. Set it only for a repository that still issues the name form (one created before 2026-07-15 that has not opted in to immutable subjects), and remove it once the repository has. Without the IDs the name form is trusted regardless. | `bool` | `false` | no |
 
 ## Outputs
 
