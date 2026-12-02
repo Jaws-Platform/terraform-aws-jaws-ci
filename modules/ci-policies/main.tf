@@ -54,7 +54,7 @@ locals {
   # write that project's mirror bucket (`mirror/sync`) or deploy that project's
   # private site under `prod/` (`private-site/deploy`), and nothing else. No
   # other role accepts a sync policy, so no run of the pull_request event can
-  # write a mirror.
+  # write a mirror or deploy a private site.
   allowed_classes = {
     plan    = ["read", "common"]
     preview = ["preview", "common"]

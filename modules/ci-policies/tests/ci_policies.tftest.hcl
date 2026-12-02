@@ -1881,6 +1881,25 @@ run "apply_role_rejects_private_site_deploy" {
   expect_failures = [var.policies]
 }
 
+run "preview_role_rejects_private_site_deploy" {
+  command = plan
+
+  variables {
+    name_root = "acme"
+    project   = "internal"
+    role      = "preview"
+    policies  = ["private-site/deploy"]
+    policy_inputs = {
+      private_site = {
+        bucket_name      = "acme-internal"
+        distribution_arn = "arn:aws:cloudfront::123456789012:distribution/E1234567890ABC"
+      }
+    }
+  }
+
+  expect_failures = [var.policies]
+}
+
 run "rejects_private_site_deploy_without_a_distribution" {
   command = plan
 

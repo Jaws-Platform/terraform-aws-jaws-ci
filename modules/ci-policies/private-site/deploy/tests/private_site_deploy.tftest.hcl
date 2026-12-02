@@ -58,3 +58,13 @@ run "rejects_a_wildcard_distribution" {
 
   expect_failures = [var.distribution_arn]
 }
+
+# `description` forces replacement of the policy; it is frozen.
+run "description_is_frozen" {
+  command = plan
+
+  assert {
+    condition     = aws_iam_policy.this.description == "CI policy private-site/deploy: list and write the project's private site under prod/, and invalidate its distribution"
+    error_message = "the policy description must never change: it forces replacement"
+  }
+}

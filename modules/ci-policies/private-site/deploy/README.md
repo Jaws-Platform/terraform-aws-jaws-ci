@@ -1,3 +1,21 @@
+# private-site/deploy
+
+List and write a private site's bucket under `prod/`, and invalidate its
+CloudFront distribution, for the project's deploy workflow.
+
+- It reads no object back.
+- It can't delete a version.
+- It can't change the distribution, the function or any policy.
+
+Class: **sync**. Only `ci-sync-role` takes it, and that role trusts one branch,
+so no run of the `pull_request` event can deploy the site.
+
+Part of the [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies) catalog. Request it from `ci-sync-role`
+with `policies = ["private-site/deploy"]` and
+`policy_inputs = { private_site = { bucket_name = "...", distribution_arn = "..." } }`,
+where `bucket_name` is `<name_root>-<project>`; it is not meant to be called
+directly.
+
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 

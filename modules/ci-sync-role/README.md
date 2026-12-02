@@ -2,9 +2,10 @@
 
 Part of [`Jaws-Platform/jaws-ci/aws`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest) · [Registry](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-sync-role) · [Source](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/tree/main/modules/ci-sync-role)
 
-The IAM role a mirror project's sync workflow assumes through GitHub OIDC to
-make the project's mirror bucket match its repository: list the bucket, and
-add, replace and remove its current objects. It trusts only
+The IAM role a project's sync workflow assumes through GitHub OIDC. For a
+mirror project it makes the project's mirror bucket match its repository: list
+the bucket, and add, replace and remove its current objects. For a private site
+it uploads the site under `prod/` and invalidates its distribution. It trusts only
 `repo:<repository>:ref:refs/heads/<branch>` (`main` by default) and is named
 `<name_root>-<project>-ci-sync`. Built from
 [`github-oidc-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/github-oidc-role) and
@@ -21,7 +22,7 @@ trusts one branch instead:
   file;
 - a run of the `pull_request` event, a tag or another branch never carries
   the subject `refs/heads/<branch>` for the repository, so none of them can
-  write the mirror. The branch is matched exactly, with `StringEquals`: a
+  write the mirror or deploy the site. The branch is matched exactly, with `StringEquals`: a
   pattern is refused, so a branch named `main-2` never matches `main`;
 - **every workflow that runs in the branch's own context carries that
   subject**, not only a push to it: `pull_request_target`, `issue_comment`,
@@ -31,8 +32,11 @@ trusts one branch instead:
   `id-token: write`;
 - the trade-off is that anyone who can push to the branch can sync. That is
   why the role's policy is as small as it is: it can't read an object back,
-  delete a version or change the bucket, so a bad push can only add versions
-  and delete markers, which the bucket's owner can undo.
+  delete a version or change the bucket. With `mirror/sync` a bad push can only
+  add versions and delete markers, which the bucket's owner can undo. With
+  `private-site/deploy` a bad push can also overwrite or delete the live site
+  under `prod/` and invalidate its cache. It still can't read an object,
+  delete a version, or change the distribution, the function or any policy.
 
 With `owner_id` and `repository_id` set (from `gh api users/<owner> --jq .id`
 and `gh api repos/<owner>/<repo> --jq .id`), the role trusts GitHub's
@@ -48,9 +52,12 @@ The audience is pinned to `sts.amazonaws.com`.
 
 The role has no permissions of its own. `policies` names managed policies
 from the [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies) catalog; this role accepts only
-sync and common policies: `mirror/sync`, `ecr/pull`, `ecr-public/pull`. Anything else
+sync and common policies: `mirror/sync`, `private-site/deploy`, `ecr/pull`, `ecr-public/pull`. Anything else
 fails at plan time. `mirror/sync` grants `s3:ListBucket` on the project's
 mirror bucket, and `s3:PutObject` and `s3:DeleteObject` on its objects.
+`private-site/deploy` grants `s3:ListBucket` (under `prod/`) on the site bucket,
+`s3:PutObject` and `s3:DeleteObject` on its `prod/` objects, and
+`cloudfront:CreateInvalidation` on the project's distribution.
 
 ## Usage
 

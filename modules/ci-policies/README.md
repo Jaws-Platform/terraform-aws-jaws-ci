@@ -89,6 +89,7 @@ to the ARN of the policy created for it, in the shape `managed_policies` of
 | [`monitoring/off-hours-page`](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/tree/main/modules/ci-policies/monitoring/off-hours-page) | write | Request, tag and delete the node's off-hours page certificate (DNS-validated, for `domain` only), create and manage its CloudFront distribution and the function `<name_root>-<project>-off-hours-page` (all tagged `Project = <project>`), and change its CNAME validation record in the node's zone | `monitoring = { zone_id, domain }` (required) |
 | [`mirror/read`](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/tree/main/modules/ci-policies/mirror/read) | read | List the project's mirror bucket (key names, sizes and ETags); never read an object | `mirror = { bucket_name }` |
 | [`mirror/sync`](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/tree/main/modules/ci-policies/mirror/sync) | sync | List the project's mirror bucket, and add, replace and remove its current objects; never read one back, delete a version or change the bucket's configuration | `mirror = { bucket_name }` |
+| [`private-site/deploy`](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/tree/main/modules/ci-policies/private-site/deploy) | sync | List and write the project's private site under `prod/`, and invalidate its distribution; never read an object, delete a version or change the distribution, the function or any policy | `private_site = { bucket_name, distribution_arn }` |
 | [`email/read`](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/tree/main/modules/ci-policies/email/read) | read | Read and decrypt the one email read credential parameter; nothing else | `email = { read_parameter_arn }` |
 | [`email/manage`](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/tree/main/modules/ci-policies/email/manage) | write | Read and decrypt the one email write credential parameter; nothing else | `email = { write_parameter_arn }` |
 
@@ -108,6 +109,7 @@ and tags the matching modules give their resources:
 | `dataset/*` | The configuration of [`dataset-bucket`](https://registry.terraform.io/modules/Jaws-Platform/jaws-research/aws/latest/submodules/dataset-bucket) buckets. |
 | `databricks/*` | A Databricks workspace built with the [`jaws-databricks`](https://registry.terraform.io/modules/Jaws-Platform/jaws-databricks/aws/latest) modules ([`databricks-workspace`](https://registry.terraform.io/modules/Jaws-Platform/jaws-databricks/aws/latest/submodules/databricks-workspace), [`databricks-catalog`](https://registry.terraform.io/modules/Jaws-Platform/jaws-databricks/aws/latest/submodules/databricks-catalog)) behind a [`nat-instance`](https://registry.terraform.io/modules/Jaws-Platform/jaws-network/aws/latest/submodules/nat-instance). |
 | `monitoring/*` | The monitoring stack, the root module of [`jaws-monitoring`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest) with `name = "<name_root>-<project>"`: the [`billing-normalizer`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest/submodules/billing-normalizer) and the [`monitoring-node`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest/submodules/monitoring-node), with its off-hours schedule, watchdog, snapshots and optional record. |
+| `private-site/*` | A private site: one private bucket named `<name_root>-<project>`, served behind a sign-in by a CloudFront distribution. The sync role writes the site under `prod/` and invalidates the distribution. |
 | `email/*` | The credentials an email stack's CI reads: the SSM SecureString parameters `/<name_root>/email/credentials/read` and `/write`, one policy each. The write credential is a write policy, so a pull request's plan role never holds it. |
 | `mirror/*` | A mirror: one private, versioned bucket named `<name_root>-<project>-mirror`, such as a [`private-bucket`](https://registry.terraform.io/modules/Jaws-Platform/jaws-foundation/aws/latest/submodules/private-bucket), whose current objects a project's branch keeps equal to a folder of its repository. A pull request lists it, and only the sync role writes it. |
 
@@ -156,9 +158,10 @@ roll it out, and nothing that reads or changes the stack. The task role trusts
 an application repository's pull requests and `main`: it may launch task instances
 from the project's template and write the records of their runs, and nothing
 else. The sync role trusts one branch of an application repository, its
-`main`: it may list and write that project's mirror bucket, and nothing else.
+`main`: it may list and write that project's mirror bucket, deploy that project's private
+site under `prod/` and invalidate its distribution, and nothing else.
 Only a sync role takes a sync policy, so no run of the `pull_request` event can write a
-mirror; [`ci-sync-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-sync-role) says what else runs as the branch.
+mirror or deploy a private site; [`ci-sync-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-sync-role) says what else runs as the branch.
 
 | Role | Accepts |
 |---|---|
