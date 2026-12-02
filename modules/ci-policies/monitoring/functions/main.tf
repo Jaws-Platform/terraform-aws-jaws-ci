@@ -12,8 +12,9 @@ locals {
     Version = "2012-10-17"
     Statement = [
       {
-        # The normalizer (<prefix>-normalizer) and the watchdog
-        # (<prefix>-watchdog), and the watchdog's permission for SNS.
+        # The normalizer (<prefix>-normalizer), the watchdog
+        # (<prefix>-watchdog) and the guardrails' guard (<prefix>-guardrails),
+        # and the watchdog's permission for SNS.
         Sid    = "ManageTheFunctions"
         Effect = "Allow"
         Action = [
@@ -100,6 +101,47 @@ locals {
           "scheduler:DeleteSchedule",
         ]
         Resource = "arn:aws:scheduler:${local.region}:${local.account_id}:schedule/default/${local.prefix}-*"
+      },
+      {
+        # The guardrails' AWS Budgets, <prefix>-*: the monthly and the daily one.
+        # Notifications and subscribers change through the budget. No budget
+        # action: a budget here alerts, it never stops anything.
+        Sid    = "ManageTheBudgets"
+        Effect = "Allow"
+        Action = [
+          "budgets:ModifyBudget",
+          "budgets:TagResource",
+          "budgets:UntagResource",
+        ]
+        Resource = "arn:aws:budgets::${local.account_id}:budget/${local.prefix}-*"
+      },
+      {
+        # The guardrails' anomaly monitor and its subscription. Gap: creating
+        # one takes no resource, so it is held to the stack's Project tag.
+        Sid      = "CreateTheAnomalyMonitor"
+        Effect   = "Allow"
+        Action   = ["ce:CreateAnomalyMonitor", "ce:CreateAnomalySubscription"]
+        Resource = "*"
+        Condition = {
+          StringEquals = { "aws:RequestTag/Project" = var.project }
+        }
+      },
+      {
+        # Their ARNs end in IDs AWS makes: this account's, not by name.
+        Sid    = "ManageTheAnomalyMonitor"
+        Effect = "Allow"
+        Action = [
+          "ce:UpdateAnomalyMonitor",
+          "ce:DeleteAnomalyMonitor",
+          "ce:UpdateAnomalySubscription",
+          "ce:DeleteAnomalySubscription",
+          "ce:TagResource",
+          "ce:UntagResource",
+        ]
+        Resource = [
+          "arn:aws:ce::${local.account_id}:anomalymonitor/*",
+          "arn:aws:ce::${local.account_id}:anomalysubscription/*",
+        ]
       },
       {
         # The functions' roles to Lambda, the schedules' roles to EventBridge
