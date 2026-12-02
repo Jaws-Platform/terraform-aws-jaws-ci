@@ -52,8 +52,8 @@ run "statements_and_resources" {
       ReadCloudFrontConfiguration = ["*"]
       ReadTaggedCertificates      = ["arn:aws:acm:us-east-1:123456789012:certificate/*"]
       ReadSignInFunctions = [
-        "arn:aws:lambda:us-east-1:123456789012:function:acme-*",
-        "arn:aws:lambda:us-east-1:123456789012:function:acme-*:*",
+        "arn:aws:lambda:us-east-1:123456789012:function:acme-*-sign-in",
+        "arn:aws:lambda:us-east-1:123456789012:function:acme-*-sign-in:*",
       ]
       ReadTaggedUserPools = ["arn:aws:cognito-idp:us-east-1:123456789012:userpool/*"]
       ReadUserPoolDomains = ["*"]
@@ -78,10 +78,10 @@ run "reads_are_tag_scoped" {
   assert {
     condition = alltrue(flatten([
       for s in jsondecode(aws_iam_policy.this.policy).Statement : [
-        for r in flatten([s.Resource]) : startswith(r, "arn:aws:lambda:us-east-1:123456789012:function:acme-")
+        for r in flatten([s.Resource]) : can(regex("^arn:aws:lambda:us-east-1:123456789012:function:acme-\\*-sign-in(:\\*)?$", r))
       ] if anytrue([for a in flatten([s.Action]) : startswith(a, "lambda:")])
     ]))
-    error_message = "every Lambda read reaches only <name_root>-* functions in us-east-1"
+    error_message = "every Lambda read reaches only the <name_root>-*-sign-in functions and their versions, in us-east-1"
   }
 }
 

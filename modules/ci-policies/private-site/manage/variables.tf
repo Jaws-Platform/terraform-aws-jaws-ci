@@ -9,7 +9,7 @@ variable "name" {
 }
 
 variable "name_root" {
-  description = "Prefix of resource names, in kebab-case. The sign-in functions must be named `<name_root>-*`, and their execution roles `<name_root>-*-sign-in`."
+  description = "Prefix of resource names, in kebab-case. The sign-in functions and their execution roles must be named `<name_root>-*-sign-in`."
   type        = string
 
   validation {

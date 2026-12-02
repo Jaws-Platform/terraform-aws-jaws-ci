@@ -8,7 +8,8 @@ It reads:
 - the distributions, certificates and user pools that carry
   `ManagedBy = <managed_by>`, with the pools' clients, managed login branding,
   users, groups and memberships;
-- the sign-in functions `<name_root>-*` and their versions, in `us-east-1`;
+- the sign-in functions `<name_root>-*-sign-in` and their versions, in
+  `us-east-1`, and no other `<name_root>-*` function;
 - origin access controls, response headers policies, origin request policies,
   the managed cache policies the distributions look up, and the user pool's
   domain.
@@ -23,9 +24,9 @@ a user and a group membership are read.
   tag.
 - It does read the platform's users, their email addresses included. The hub's
   configuration already names them.
-- It reads any `<name_root>-*` function's configuration, and `lambda:GetFunction`
-  returns a link to download its package. The sign-in function's package holds
-  its configuration, which has no secret in it.
+- It reads a sign-in function's configuration, and `lambda:GetFunction`
+  returns a link to download its package. That package holds the function's
+  configuration, which has no secret in it.
 
 What it can't scope, and why:
 
@@ -74,7 +75,7 @@ No modules.
 | ---- | ----------- | ---- | ------- | :------: |
 | managed\_by | Value of the `ManagedBy` tag on every resource the platform builds, for example `JAWS`. Distributions, certificates and user pools are read only while they carry it. | `string` | n/a | yes |
 | name | Name of the managed policy, for example `acme-infra-ci-plan-private-site-read`. | `string` | n/a | yes |
-| name\_root | Prefix of resource names, in kebab-case. The sign-in functions must be named `<name_root>-*`. | `string` | n/a | yes |
+| name\_root | Prefix of resource names, in kebab-case. The sign-in functions must be named `<name_root>-*-sign-in`. | `string` | n/a | yes |
 
 ## Outputs
 

@@ -22,10 +22,11 @@ locals {
   user_pool_arn    = "arn:aws:cognito-idp:us-east-1:${local.account_id}:userpool/*"
 
   # The edge functions, <name_root>-<project>-sign-in, and their published
-  # versions (Lambda@Edge replicates a version, `<function>:<n>`).
+  # versions (Lambda@Edge replicates a version, `<function>:<n>`). No other
+  # <name_root>-* function is reached.
   function_arns = [
-    "arn:aws:lambda:us-east-1:${local.account_id}:function:${var.name_root}-*",
-    "arn:aws:lambda:us-east-1:${local.account_id}:function:${var.name_root}-*:*",
+    "arn:aws:lambda:us-east-1:${local.account_id}:function:${var.name_root}-*-sign-in",
+    "arn:aws:lambda:us-east-1:${local.account_id}:function:${var.name_root}-*-sign-in:*",
   ]
 
   # Write-only: pair it with private-site/read, which the apply role also
@@ -108,7 +109,7 @@ locals {
         Condition = local.resource_tag
       },
 
-      # --- Lambda@Edge: the sign-in functions, by name --------------------------
+      # --- Lambda@Edge: the sign-in functions, <name_root>-*-sign-in ------------
       {
         # EnableReplication* and DisableReplication* are how CloudFront's guide
         # names them, with the asterisk: CloudFront checks them on the version

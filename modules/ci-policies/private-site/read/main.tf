@@ -51,8 +51,10 @@ locals {
         Condition = local.resource_tag
       },
       {
-        # GetFunction is also what CloudFront checks on the version it
-        # replicates, so the apply role holds this policy too.
+        # The sign-in functions, <name_root>-<project>-sign-in, and their
+        # versions; no other <name_root>-* function. GetFunction is also what
+        # CloudFront checks on the version it replicates, so the apply role
+        # holds this policy too.
         Sid    = "ReadSignInFunctions"
         Effect = "Allow"
         Action = [
@@ -63,8 +65,8 @@ locals {
           "lambda:ListTags",
         ]
         Resource = [
-          "arn:aws:lambda:us-east-1:${local.account_id}:function:${var.name_root}-*",
-          "arn:aws:lambda:us-east-1:${local.account_id}:function:${var.name_root}-*:*",
+          "arn:aws:lambda:us-east-1:${local.account_id}:function:${var.name_root}-*-sign-in",
+          "arn:aws:lambda:us-east-1:${local.account_id}:function:${var.name_root}-*-sign-in:*",
         ]
       },
       {

@@ -6,8 +6,8 @@ It covers:
 - the CloudFront distributions, with their origin access controls, response
   headers policies and origin request policies;
 - their ACM certificates, and the sign-in domain's;
-- the Lambda@Edge sign-in functions `<name_root>-*`, their published versions
-  and their replication;
+- the Lambda@Edge sign-in functions `<name_root>-*-sign-in`, their published
+  versions and their replication;
 - the platform's Cognito user pool, with its custom sign-in domain, app
   clients, managed login branding, users, groups and memberships.
 
@@ -27,9 +27,10 @@ How it is scoped:
   `aws:ResourceTag`, so the create's own tagging check (`cloudfront:TagResource`,
   `acm:AddTagsToCertificate`, `cognito-idp:TagResource`) passes through the
   tag-scoped statements.
-- **Name.** Lambda reaches only `<name_root>-*` functions and their versions in
-  `us-east-1`. `iam:PassRole` reaches only `<name_root>-*-sign-in` roles,
-  passed to `lambda.amazonaws.com`.
+- **Name.** Lambda reaches only the sign-in functions,
+  `<name_root>-*-sign-in`, and their versions, in `us-east-1`: no other
+  `<name_root>-*` function. `iam:PassRole` reaches only the roles of the same
+  name, passed to `lambda.amazonaws.com`.
 
 What it can't do:
 
@@ -93,7 +94,7 @@ No modules.
 | ---- | ----------- | ---- | ------- | :------: |
 | managed\_by | Value of the `ManagedBy` tag on every resource the platform builds, for example `JAWS`. Distributions, certificates and user pools are created only with it and changed only while they carry it. | `string` | n/a | yes |
 | name | Name of the managed policy, for example `acme-infra-ci-apply-private-site-manage`. | `string` | n/a | yes |
-| name\_root | Prefix of resource names, in kebab-case. The sign-in functions must be named `<name_root>-*`, and their execution roles `<name_root>-*-sign-in`. | `string` | n/a | yes |
+| name\_root | Prefix of resource names, in kebab-case. The sign-in functions and their execution roles must be named `<name_root>-*-sign-in`. | `string` | n/a | yes |
 
 ## Outputs
 
