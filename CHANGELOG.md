@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.11.0...v0.12.0) (2026-12-02)
+
+
+### Features
+
+* **ci-policies:** add the private-site policies ([#45](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/issues/45)) ([5c74a23](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/commit/5c74a235e99df72d901d8ae38b9a8b5c516b9356))
+
 ## [0.11.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.10.0...v0.11.0) (2026-12-02)
 
 

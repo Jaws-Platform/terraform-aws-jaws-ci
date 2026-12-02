@@ -152,7 +152,7 @@ tag change.
 ```hcl
 module "plan_role" {
   source  = "Jaws-Platform/jaws-ci/aws//modules/github-oidc-role"
-  version = "0.11.0" # x-release-please-version
+  version = "0.12.0" # x-release-please-version
 
   name              = "acme-infra-ci-plan"
   description       = "terraform plan for acme/acme-infra pull requests (read-only)"
