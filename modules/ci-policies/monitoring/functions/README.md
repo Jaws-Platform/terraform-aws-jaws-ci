@@ -4,13 +4,20 @@ Manage the serverless parts of the monitoring stack, the root module of
 [`jaws-monitoring`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest):
 the normalizer
 ([`billing-normalizer`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest/submodules/billing-normalizer))
-and the node's watchdog
-([`monitoring-node`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest/submodules/monitoring-node)),
+the node's watchdog
+([`monitoring-node`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest/submodules/monitoring-node))
+and the guardrails' guard
+([`guardrails`](https://registry.terraform.io/modules/Jaws-Platform/jaws-monitoring/aws/latest/submodules/guardrails)),
 with their log groups under `/aws/lambda/<name_root>-<project>-*`; the
 watchdog's SNS topic, its subscription and the function's permission for it;
 the two status-check alarms; and the EventBridge Scheduler schedules (the
-node's start and stop, the watchdog's and the normalizer's, in the default
-group). It passes the stack's `<name_root>-<project>-*` roles to
+node's start and stop, the watchdog's, the guard's and the normalizer's, in
+the default group). For the guardrails, it also manages the account's AWS
+Budgets named `<name_root>-<project>-*` (never a budget action: they alert,
+and stop nothing) and its Cost Anomaly Detection monitor and subscription.
+Creating a monitor or subscription takes no resource, so it is held to the
+request's `Project = <project>` tag; changing or deleting one is limited to
+this account's. It passes the stack's `<name_root>-<project>-*` roles to
 `lambda.amazonaws.com` and `scheduler.amazonaws.com` only. Class: **write**.
 
 The roles themselves are created with

@@ -293,6 +293,7 @@ module "task_launch" {
   project        = var.project
   instance_types = try(local.task.instance_types, [])
   profiles       = try(local.task.profiles, ["cpu"])
+  max_hours      = try(local.task.max_hours, null)
 }
 
 module "task_records" {

@@ -48,3 +48,14 @@ variable "profiles" {
     error_message = "profiles must list at least one kebab-case profile, e.g. [\"cpu\", \"gpu\"]."
   }
 }
+
+variable "max_hours" {
+  description = "The longest a task may run, in whole hours. Every instance must be launched with a `MaxLifetimeHours` tag; with `max_hours` its value must be a whole number from 1 to `max_hours`, and with null (the default) any value is allowed."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.max_hours == null || try(var.max_hours >= 1 && var.max_hours <= 168 && floor(var.max_hours) == var.max_hours, false)
+    error_message = "max_hours must be a whole number of hours from 1 to 168, or null."
+  }
+}

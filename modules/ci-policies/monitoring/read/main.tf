@@ -176,6 +176,28 @@ locals {
         Resource = "arn:aws:cloudwatch:${local.region}:${local.account_id}:alarm:${local.prefix}-*"
       },
       {
+        # The guardrails' budgets (monitoring/guardrails), for refresh.
+        Sid    = "ReadTheBudgets"
+        Effect = "Allow"
+        Action = [
+          "budgets:ViewBudget",
+          "budgets:ListTagsForResource",
+        ]
+        Resource = "arn:aws:budgets::${local.account_id}:budget/${local.prefix}-*"
+      },
+      {
+        # Gap: Get* takes the monitors by ARN or lists them all; the account's
+        # anomaly monitor and subscription, for refresh.
+        Sid    = "ReadTheAnomalyMonitor"
+        Effect = "Allow"
+        Action = [
+          "ce:GetAnomalyMonitors",
+          "ce:GetAnomalySubscriptions",
+          "ce:ListTagsForResource",
+        ]
+        Resource = "*"
+      },
+      {
         # The watchdog topic and its subscription (whose ARN starts with the
         # topic's).
         Sid    = "ReadTheTopic"

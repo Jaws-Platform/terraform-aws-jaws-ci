@@ -156,13 +156,37 @@ run "monitoring_functions_grants_nothing_else" {
       "CreateTheAlarmActionsRole",
       "ManageTheSchedules",
       "PassTheFunctionAndScheduleRoles",
+      "ManageTheBudgets",
+      "CreateTheAnomalyMonitor",
+      "ManageTheAnomalyMonitor",
     ]))
     error_message = "monitoring/functions is exactly these statements"
   }
 
   assert {
-    condition     = !anytrue([for s in jsondecode(aws_iam_policy.this.policy).Statement : contains(tolist(flatten([s.Resource])), "*")])
-    error_message = "no statement is unscoped"
+    condition     = !anytrue([for s in jsondecode(aws_iam_policy.this.policy).Statement : contains(tolist(flatten([s.Resource])), "*") if s.Sid != "CreateTheAnomalyMonitor"])
+    error_message = "no statement is unscoped but the anomaly monitor's creation, which takes no resource"
+  }
+
+  assert {
+    condition = jsonencode(one([for s in jsondecode(aws_iam_policy.this.policy).Statement : s if s.Sid == "CreateTheAnomalyMonitor"])) == jsonencode({
+      Action    = ["ce:CreateAnomalyMonitor", "ce:CreateAnomalySubscription"]
+      Condition = { StringEquals = { "aws:RequestTag/Project" = var.project } }
+      Effect    = "Allow"
+      Resource  = "*"
+      Sid       = "CreateTheAnomalyMonitor"
+    })
+    error_message = "creating an anomaly monitor or subscription is held to the stack's Project tag"
+  }
+
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_policy.this.policy).Statement : s.Resource if s.Sid == "ManageTheBudgets"]) == "arn:aws:budgets::123456789012:budget/${var.name_root}-${var.project}-*"
+    error_message = "budgets are the stack's own, <name_root>-<project>-*"
+  }
+
+  assert {
+    condition     = !anytrue([for a in flatten([for s in jsondecode(aws_iam_policy.this.policy).Statement : tolist(flatten([s.Action]))]) : strcontains(a, "BudgetAction")])
+    error_message = "no budget action: a budget alerts, it never stops anything"
   }
 
   assert {

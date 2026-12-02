@@ -281,6 +281,8 @@ run "monitoring_read_grants_nothing_else" {
       "ReadTheBackups",
       "ListBackups",
       "ReadTheAlarms",
+      "ReadTheBudgets",
+      "ReadTheAnomalyMonitor",
       "ReadTheTopic",
       "ReadTheOffHoursPage",
       "ReadTheZone",
@@ -290,7 +292,7 @@ run "monitoring_read_grants_nothing_else" {
   }
 
   assert {
-    condition     = jsonencode(sort([for s in jsondecode(aws_iam_policy.this.policy).Statement : s.Sid if s.Resource == "*"])) == jsonencode(["DescribeEc2", "DescribeLogGroups", "DescribeParameters", "ListBackups"])
+    condition     = jsonencode(sort([for s in jsondecode(aws_iam_policy.this.policy).Statement : s.Sid if s.Resource == "*"])) == jsonencode(["DescribeEc2", "DescribeLogGroups", "DescribeParameters", "ListBackups", "ReadTheAnomalyMonitor"])
     error_message = "only the documented gaps may use Resource = *"
   }
 
@@ -308,9 +310,9 @@ run "monitoring_read_grants_nothing_else" {
   assert {
     condition = alltrue([
       for a in flatten([for s in jsondecode(aws_iam_policy.this.policy).Statement : tolist(flatten([s.Action]))]) :
-      can(regex("^[a-z0-9]+:(Describe|Get|List)", a))
+      can(regex("^[a-z0-9]+:(Describe|Get|List)", a)) || a == "budgets:ViewBudget"
     ])
-    error_message = "monitoring/read grants only Describe, Get and List actions"
+    error_message = "monitoring/read grants only Describe, Get and List actions, and budgets:ViewBudget (Budgets' read)"
   }
 }
 
@@ -327,8 +329,8 @@ run "monitoring_read_without_a_zone_reads_no_records" {
   }
 
   assert {
-    condition     = length(jsondecode(aws_iam_policy.this.policy).Statement) == 15
-    error_message = "without a zone the policy is the other 15 statements"
+    condition     = length(jsondecode(aws_iam_policy.this.policy).Statement) == 17
+    error_message = "without a zone the policy is the other 17 statements"
   }
 }
 
