@@ -37,6 +37,8 @@ locals {
     { for m in module.mirror_read : "mirror/read" => m },
     { for m in module.mirror_sync : "mirror/sync" => m },
     { for m in module.private_site_deploy : "private-site/deploy" => m },
+    { for m in module.private_site_read : "private-site/read" => m },
+    { for m in module.private_site_manage : "private-site/manage" => m },
     { for m in module.email_read : "email/read" => m },
     { for m in module.email_manage : "email/manage" => m },
   )

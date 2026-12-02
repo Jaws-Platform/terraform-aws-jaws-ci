@@ -37,6 +37,8 @@ locals {
     "mirror/read"               = "read"
     "mirror/sync"               = "sync"
     "private-site/deploy"       = "sync"
+    "private-site/read"         = "read"
+    "private-site/manage"       = "write"
     "email/read"                = "read"
     "email/manage"              = "write"
   }
@@ -432,6 +434,24 @@ module "private_site_deploy" {
   project          = var.project
   bucket_name      = local.private_site.bucket_name
   distribution_arn = local.private_site.distribution_arn
+}
+
+module "private_site_read" {
+  source = "./private-site/read"
+  count  = contains(var.policies, "private-site/read") ? 1 : 0
+
+  name       = local.names["private-site/read"]
+  name_root  = var.name_root
+  managed_by = local.private_site.managed_by
+}
+
+module "private_site_manage" {
+  source = "./private-site/manage"
+  count  = contains(var.policies, "private-site/manage") ? 1 : 0
+
+  name       = local.names["private-site/manage"]
+  name_root  = var.name_root
+  managed_by = local.private_site.managed_by
 }
 
 module "email_read" {

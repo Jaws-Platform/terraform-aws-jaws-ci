@@ -1914,6 +1914,131 @@ run "rejects_private_site_deploy_without_a_distribution" {
   expect_failures = [var.policies]
 }
 
+# --- private-site/read and manage: the platform's plan and apply roles -------
+
+run "plan_role_accepts_private_site_read" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "infra"
+    role          = "plan"
+    policies      = ["private-site/read"]
+    policy_inputs = { private_site = { managed_by = "JAWS" } }
+  }
+
+  assert {
+    condition     = jsonencode(output.names) == jsonencode({ "private-site/read" = "acme-infra-ci-plan-private-site-read" })
+    error_message = "the plan role takes private-site/read, named <name_root>-<project>-ci-plan-private-site-read"
+  }
+
+  assert {
+    condition     = strcontains(output.documents["private-site/read"], "\"aws:ResourceTag/ManagedBy\":\"JAWS\"")
+    error_message = "private-site/read is built from policy_inputs.private_site.managed_by"
+  }
+}
+
+run "apply_role_accepts_private_site_read_and_manage" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "infra"
+    role          = "apply"
+    policies      = ["private-site/read", "private-site/manage"]
+    policy_inputs = { private_site = { managed_by = "JAWS" } }
+  }
+
+  assert {
+    condition = jsonencode(output.names) == jsonencode({
+      "private-site/manage" = "acme-infra-ci-apply-private-site-manage"
+      "private-site/read"   = "acme-infra-ci-apply-private-site-read"
+    })
+    error_message = "the apply role takes private-site/manage with private-site/read"
+  }
+
+  assert {
+    condition     = strcontains(output.documents["private-site/manage"], "\"aws:RequestTag/ManagedBy\":\"JAWS\"") && strcontains(output.documents["private-site/manage"], "arn:aws:iam::123456789012:role/acme-*-sign-in")
+    error_message = "private-site/manage is built from managed_by and name_root"
+  }
+
+  # IAM counts managed policy size without whitespace; jsonencode emits none.
+  assert {
+    condition     = alltrue([for p, d in output.documents : length(d) <= 6144])
+    error_message = "private-site/read and private-site/manage must fit IAM's 6,144-character managed policy limit"
+  }
+}
+
+run "plan_role_rejects_private_site_manage" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "infra"
+    role          = "plan"
+    policies      = ["private-site/manage"]
+    policy_inputs = { private_site = { managed_by = "JAWS" } }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "preview_role_rejects_private_site_manage" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "infra"
+    role          = "preview"
+    policies      = ["private-site/manage"]
+    policy_inputs = { private_site = { managed_by = "JAWS" } }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "sync_role_rejects_private_site_manage" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "internal"
+    role          = "sync"
+    policies      = ["private-site/manage"]
+    policy_inputs = { private_site = { managed_by = "JAWS" } }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "rejects_private_site_read_without_managed_by" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "infra"
+    role          = "plan"
+    policies      = ["private-site/read"]
+    policy_inputs = { private_site = { bucket_name = "acme-internal" } }
+  }
+
+  expect_failures = [var.policies]
+}
+
+run "rejects_private_site_manage_without_inputs" {
+  command = plan
+
+  variables {
+    name_root     = "acme"
+    project       = "infra"
+    role          = "apply"
+    policies      = ["private-site/manage"]
+    policy_inputs = {}
+  }
+
+  expect_failures = [var.policies]
+}
+
 run "every_role_may_take_ecr_public_pull_sync" {
   command = plan
 
