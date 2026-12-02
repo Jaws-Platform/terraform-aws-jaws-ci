@@ -3,6 +3,13 @@ locals {
 
   # GitHubProdEnvironment for `prod`, GitHubStagingEuEnvironment for `staging-eu`.
   apply_trust_sid = "GitHub${join("", [for w in split(" ", replace(replace(var.environment, "-", " "), "_", " ")) : title(w)])}Environment"
+
+  # `environment` first, then each additional one, so a role without any keeps
+  # its trust policy, Sid and description unchanged.
+  environments = concat([var.environment], var.additional_environments)
+  description = length(var.additional_environments) == 0 ? (
+    "terraform apply for ${var.repository} releases (${var.environment} environment)"
+  ) : "terraform apply for ${var.repository} releases (${join(", ", local.environments)} environments)"
 }
 
 module "policies" {
@@ -20,7 +27,7 @@ module "role" {
   source = "../github-oidc-role"
 
   name                       = local.name
-  description                = "terraform apply for ${var.repository} releases (${var.environment} environment)"
+  description                = local.description
   repository                 = var.repository
   repository_aliases         = var.repository_aliases
   repository_alias_owner_ids = var.repository_alias_owner_ids
@@ -28,7 +35,7 @@ module "role" {
   owner_id                   = var.owner_id
   repository_id              = var.repository_id
   oidc_provider_arn          = var.oidc_provider_arn
-  subjects                   = ["environment:${var.environment}"]
+  subjects                   = [for e in local.environments : "environment:${e}"]
   trust_statement_sid        = local.apply_trust_sid
   component                  = "ci"
   name_tag                   = local.name
