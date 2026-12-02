@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.9.0...v0.10.0) (2026-12-02)
+
+
+### Features
+
+* **ci-apply-role:** trust additional environments ([#40](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/issues/40)) ([ecf938a](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/commit/ecf938afd4a2f6c2df9d9613f909c0fd93e3da45))
+
 ## [0.9.0](https://github.com/Jaws-Platform/terraform-aws-jaws-ci/compare/v0.8.0...v0.9.0) (2026-11-30)
 
 
