@@ -54,7 +54,7 @@ refresh.
 ```hcl
 module "ci_apply" {
   source  = "Jaws-Platform/jaws-ci/aws//modules/ci-apply-role"
-  version = "0.9.0" # x-release-please-version
+  version = "0.10.0" # x-release-please-version
 
   name_root         = "acme"
   project           = "guitar"
@@ -97,7 +97,7 @@ typically applied once per account:
 ```hcl
 module "infra_ci_apply" {
   source  = "Jaws-Platform/jaws-ci/aws//modules/ci-apply-role"
-  version = "0.9.0" # x-release-please-version
+  version = "0.10.0" # x-release-please-version
 
   name_root         = "acme"
   project           = "infra"
