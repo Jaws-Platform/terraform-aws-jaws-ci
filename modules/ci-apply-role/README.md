@@ -4,12 +4,15 @@ Part of [`Jaws-Platform/jaws-ci/aws`](https://registry.terraform.io/modules/Jaws
 
 The IAM role a repository's release workflows assume through GitHub OIDC to
 run `terraform apply` and publish. It trusts
-`repo:<repository>:environment:<environment>` (`prod` by default) and is named
+`repo:<repository>:environment:<environment>` (`prod` by default), plus
+`environment:<name>` for each of `additional_environments`, and is named
 `<name_root>-<project>-ci-apply`. Built from
 [`github-oidc-role`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/github-oidc-role) and [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies).
 
 Protect the environment it trusts with required reviewers and deployment
-branches restricted to `main`. With `foundation/manage` it can grant itself
+branches restricted to `main`. An additional environment, such as a
+`prod-rollout` for a release's jobs after its reviewed first apply, may go
+without a reviewer, but restrict its deployment branches to `main` too. With `foundation/manage` it can grant itself
 more access; see the known limitation in the [`ci-policies`](https://registry.terraform.io/modules/Jaws-Platform/jaws-ci/aws/latest/submodules/ci-policies)
 README.
 
@@ -142,6 +145,7 @@ No resources.
 | policies | Managed policies to create and attach, by catalog name. This role accepts only read, write and common policies: `tfstate/read`, `tfstate/write`, `static-site/read`, `static-site/deploy`, `foundation/read`, `foundation/manage`, `container/read`, `container/manage`, `container/schedule`, `compute/read`, `compute/manage`, `task/read`, `task/manage`, `dataset/read`, `dataset/manage`, `databricks/read`, `databricks/manage`, `monitoring/read`, `monitoring/node`, `monitoring/config`, `monitoring/functions`, `monitoring/backup`, `mirror/read`, `email/read`, `email/manage`, `ecr/pull`, `ecr-public/pull`, `ecr/push`. | `set(string)` | n/a | yes |
 | project | Project in kebab-case, for example `guitar` or `infra`. The role is named `<name_root>-<project>-ci-apply`, and static-site policies are scoped to resources tagged `Project = <project>`. | `string` | n/a | yes |
 | repository | GitHub repository whose workflows may assume the role, as `owner/repo`. | `string` | n/a | yes |
+| additional\_environments | Other GitHub environments whose jobs may also assume the role, for example `["prod-rollout"]` for a release's later jobs that run without a reviewer. Each adds `environment:<name>` in every subject form `environment` has. The trust statement's Sid stays `environment`'s. Restrict each one's deployment branches as tightly as `environment`'s. | `list(string)` | `[]` | no |
 | additional\_repositories | Other repositories whose workflows may assume the role, each trusted exactly like `repository` under its own IDs, for example the repository a platform's workflows are moving to. With both IDs, an entry is also trusted in GitHub's immutable subject form. | <pre>list(object({<br/>    repository    = string<br/>    owner_id      = optional(string)<br/>    repository_id = optional(string)<br/>  }))</pre> | `[]` | no |
 | environment | GitHub environment whose jobs may assume the role. The role trusts `environment:<environment>`. | `string` | `"prod"` | no |
 | owner\_id | Numeric GitHub ID of the repository owner (`gh api users/<owner> --jq .id`). When set together with `repository_id`, the role also trusts GitHub's immutable subject form `repo:<owner>@<owner_id>/<name>@<repository_id>:...`. | `string` | `null` | no |

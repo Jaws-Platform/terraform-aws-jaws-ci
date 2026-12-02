@@ -129,6 +129,74 @@ run "custom_environment" {
   }
 }
 
+run "no_additional_environments_changes_nothing" {
+  command = plan
+
+  variables {
+    additional_environments = []
+  }
+
+  assert {
+    condition     = jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == ["repo:example-org/acme-technologies-infra:environment:prod"]
+    error_message = "an empty additional_environments must leave the trust policy as it was"
+  }
+
+  assert {
+    condition     = local.description == "terraform apply for example-org/acme-technologies-infra releases (prod environment)"
+    error_message = "an empty additional_environments must leave the description as it was"
+  }
+}
+
+run "trusts_each_additional_environment_in_both_subject_forms" {
+  command = plan
+
+  variables {
+    additional_environments = ["prod-rollout"]
+    owner_id                = "35950238"
+    repository_id           = "123456789"
+  }
+
+  assert {
+    condition = jsondecode(module.role.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
+      "repo:example-org/acme-technologies-infra:environment:prod",
+      "repo:example-org/acme-technologies-infra:environment:prod-rollout",
+      "repo:example-org@35950238/acme-technologies-infra@123456789:environment:prod",
+      "repo:example-org@35950238/acme-technologies-infra@123456789:environment:prod-rollout",
+    ]
+    error_message = "each additional environment must add environment:<name> in the name form and the ID form"
+  }
+
+  assert {
+    condition     = jsondecode(module.role.assume_role_policy).Statement[0].Sid == "GitHubProdEnvironment"
+    error_message = "the trust statement Sid must stay environment's"
+  }
+
+  assert {
+    condition     = local.description == "terraform apply for example-org/acme-technologies-infra releases (prod, prod-rollout environments)"
+    error_message = "the description must name every trusted environment"
+  }
+}
+
+run "rejects_an_additional_environment_that_repeats_environment" {
+  command = plan
+
+  variables {
+    additional_environments = ["prod"]
+  }
+
+  expect_failures = [var.additional_environments]
+}
+
+run "rejects_an_invalid_additional_environment" {
+  command = plan
+
+  variables {
+    additional_environments = ["prod rollout"]
+  }
+
+  expect_failures = [var.additional_environments]
+}
+
 run "attaches_requested_policies_as_managed_policies" {
   command = plan
 

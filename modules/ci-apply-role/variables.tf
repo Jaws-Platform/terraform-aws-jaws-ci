@@ -105,3 +105,19 @@ variable "environment" {
     error_message = "environment must be a GitHub environment name of letters, digits, `_` and `-`."
   }
 }
+
+variable "additional_environments" {
+  description = "Other GitHub environments whose jobs may also assume the role, for example `[\"prod-rollout\"]` for a release's later jobs that run without a reviewer. Each adds `environment:<name>` in every subject form `environment` has. The trust statement's Sid stays `environment`'s. Restrict each one's deployment branches as tightly as `environment`'s."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for e in var.additional_environments : can(regex("^[A-Za-z0-9][A-Za-z0-9_-]*$", e))])
+    error_message = "every additional environment must be a GitHub environment name of letters, digits, `_` and `-`."
+  }
+
+  validation {
+    condition     = !contains(var.additional_environments, var.environment) && length(distinct(var.additional_environments)) == length(var.additional_environments)
+    error_message = "additional_environments must not repeat `environment` or each other."
+  }
+}
